@@ -15,9 +15,11 @@ import {
   getTokenFromUrl,
   readParticipantSession,
   saveParticipantAnswer,
+  saveParticipantDetailItem,
   subscribeStore,
 } from './store/gameStore';
 import type {
+  DetailStatus,
   ParticipantRecord,
   ScoreValue,
   SessionAccessStatus,
@@ -107,8 +109,34 @@ export default function App() {
   }, [syncFromStore, tokenInfo.token, deviceId]);
 
   const handleSelectAnswer = useCallback(
-    (questionId: string, score: ScoreValue) => {
-      const result = saveParticipantAnswer(tokenInfo.token, deviceId, questionId, score);
+    (questionId: string, score: ScoreValue, optionKey?: string) => {
+      const result = saveParticipantAnswer(
+        tokenInfo.token,
+        deviceId,
+        questionId,
+        score,
+        optionKey,
+      );
+      if (result.status === 'locked_other_device' && result.participant) {
+        setSessionState({ status: 'locked_other_device', participant: result.participant });
+        return;
+      }
+      if (result.participant) {
+        setSessionState({ status: 'ok', participant: result.participant });
+      }
+    },
+    [tokenInfo.token, deviceId],
+  );
+
+  const handleSelectDetailItem = useCallback(
+    (questionId: string, itemId: string, status: DetailStatus) => {
+      const result = saveParticipantDetailItem(
+        tokenInfo.token,
+        deviceId,
+        questionId,
+        itemId,
+        status,
+      );
       if (result.status === 'locked_other_device' && result.participant) {
         setSessionState({ status: 'locked_other_device', participant: result.participant });
         return;
@@ -146,6 +174,7 @@ export default function App() {
       unlockedStage={unlockedStage}
       participant={sessionState.participant}
       onSelectAnswer={handleSelectAnswer}
+      onSelectDetailItem={handleSelectDetailItem}
     />
   );
 }

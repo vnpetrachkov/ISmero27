@@ -12,20 +12,29 @@ import {
   MAX_TOTAL_SCORE,
   QUESTIONS,
   calculateTotalScore,
+  formatMatrixSummary,
   getMaturityLevel,
   getSecurityIndexPercent,
 } from '../data/questions';
-import type { ScoreValue } from '../types';
+import type { DetailStatus, ScoreValue } from '../types';
 import { downloadReportCardImage } from '../utils/reportCard';
 import { RadarChart } from './RadarChart';
 
 interface FinalReportProps {
   token: string;
   answers: Record<string, ScoreValue>;
+  answerOptions?: Record<string, string>;
+  answerDetails?: Record<string, Record<string, DetailStatus>>;
   onBackToOverview: () => void;
 }
 
-export function FinalReport({ token, answers, onBackToOverview }: FinalReportProps) {
+export function FinalReport({
+  token,
+  answers,
+  answerOptions,
+  answerDetails,
+  onBackToOverview,
+}: FinalReportProps) {
   const [copied, setCopied] = useState(false);
 
   const totalScore = calculateTotalScore(answers);
@@ -35,6 +44,14 @@ export function FinalReport({ token, answers, onBackToOverview }: FinalReportPro
   const criticalGaps = QUESTIONS.filter((q) => answers[q.id] === 0);
   const growthPoints = QUESTIONS.filter((q) => answers[q.id] === 1);
   const strongAreas = QUESTIONS.filter((q) => answers[q.id] === 2);
+  const nextLevelNotes = QUESTIONS.map((q) => {
+    const key = answerOptions?.[q.id];
+    const opt = key ? q.options.find((o) => o.key === key) : undefined;
+    if (opt?.upsellNote) {
+      return { question: q, note: opt.upsellNote };
+    }
+    return null;
+  }).filter((item): item is { question: (typeof QUESTIONS)[number]; note: string } => item !== null);
 
   const handleSaveCard = () => {
     downloadReportCardImage(token, answers, totalScore);
@@ -258,24 +275,30 @@ export function FinalReport({ token, answers, onBackToOverview }: FinalReportPro
           </div>
         ) : (
           <div className="divide-y divide-slate-700/60">
-            {criticalGaps.map((q) => (
-              <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
-                    {q.number}. {q.service}
-                  </h4>
-                  <span className="font-mono text-xs text-red-400 whitespace-nowrap shrink-0">
-                    0 баллов
-                  </span>
+            {criticalGaps.map((q) => {
+              const matrixText = formatMatrixSummary(q, answerDetails?.[q.id]);
+              return (
+                <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
+                      {q.number}. {q.service}
+                    </h4>
+                    <span className="font-mono text-xs text-red-400 whitespace-nowrap shrink-0">
+                      0 баллов
+                    </span>
+                  </div>
+                  {matrixText && (
+                    <p className="text-xs font-mono text-slate-300 leading-relaxed">{matrixText}</p>
+                  )}
+                  <p className="text-xs sm:text-sm text-red-200/90 leading-relaxed">
+                    <span className="font-semibold text-red-300">Риск:</span> {q.risk}
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
+                  </p>
                 </div>
-                <p className="text-xs sm:text-sm text-red-200/90 leading-relaxed">
-                  <span className="font-semibold text-red-300">Риск:</span> {q.risk}
-                </p>
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -303,27 +326,58 @@ export function FinalReport({ token, answers, onBackToOverview }: FinalReportPro
           </div>
         ) : (
           <div className="divide-y divide-slate-700/60">
-            {growthPoints.map((q) => (
-              <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
-                    {q.number}. {q.service}
-                  </h4>
-                  <span className="font-mono text-xs text-amber-400 whitespace-nowrap shrink-0">
-                    1 балл
-                  </span>
+            {growthPoints.map((q) => {
+              const matrixText = formatMatrixSummary(q, answerDetails?.[q.id]);
+              return (
+                <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
+                      {q.number}. {q.service}
+                    </h4>
+                    <span className="font-mono text-xs text-amber-400 whitespace-nowrap shrink-0">
+                      1 балл
+                    </span>
+                  </div>
+                  {matrixText && (
+                    <p className="text-xs font-mono text-slate-300 leading-relaxed">{matrixText}</p>
+                  )}
+                  <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed">
+                    <span className="font-semibold text-amber-300">Риск:</span> {q.risk}
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
+                  </p>
                 </div>
-                <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed">
-                  <span className="font-semibold text-amber-300">Риск:</span> {q.risk}
-                </p>
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
+
+      {/* Next-level opportunities for nuanced 2-pt answers (e.g. regular pentest -> Red Team) */}
+      {nextLevelNotes.length > 0 && (
+        <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6">
+          <div className="flex items-center gap-2.5 mb-1">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" strokeWidth={1.9} />
+            <h3 className="text-lg font-bold text-slate-100">
+              Переход на следующий уровень ({nextLevelNotes.length})
+            </h3>
+          </div>
+          <p className="text-xs text-slate-400 mb-4">
+            Вы уже закрыли базовые требования в этих направлениях — вот как можно усилить зрелость дальше
+          </p>
+          <div className="divide-y divide-slate-700/60">
+            {nextLevelNotes.map(({ question, note }) => (
+              <div key={question.id} className="py-3 first:pt-1 last:pb-0">
+                <h4 className="text-sm font-semibold text-slate-100">
+                  {question.number}. {question.service}
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-300 mt-0.5">{note}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

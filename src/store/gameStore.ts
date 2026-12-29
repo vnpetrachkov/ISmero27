@@ -1,9 +1,12 @@
 import {
   QUESTIONS,
+  QUESTIONS_BY_ID,
   calculateTotalScore,
+  computeMatrixScore,
   getMaturityLevel,
 } from '../data/questions';
 import type {
+  DetailStatus,
   GameStateRecord,
   ParticipantRecord,
   ScoreValue,
@@ -250,6 +253,7 @@ export function saveParticipantAnswer(
   deviceId: string,
   questionId: string,
   score: ScoreValue,
+  optionKey?: string,
 ): { status: SessionAccessStatus; participant: ParticipantRecord | null } {
   const map = getParticipantsMap();
   const existing = map[token];
@@ -262,10 +266,75 @@ export function saveParticipantAnswer(
     ...(existing?.answers ?? {}),
     [questionId]: score,
   };
+  const nextOptions: Record<string, string> = {
+    ...(existing?.answer_options ?? {}),
+  };
+  if (optionKey) {
+    nextOptions[questionId] = optionKey;
+  }
+
   const updated: ParticipantRecord = {
     token,
     device_id: deviceId,
     answers: nextAnswers,
+    answer_options: nextOptions,
+    answer_details: existing?.answer_details,
+    total_score: calculateTotalScore(nextAnswers),
+    updated_at: new Date().toISOString(),
+    is_demo_seed: existing?.is_demo_seed,
+  };
+  map[token] = updated;
+  saveParticipantsMap(map);
+  return { status: 'ok', participant: updated };
+}
+
+export function saveParticipantDetailItem(
+  token: string,
+  deviceId: string,
+  questionId: string,
+  itemId: string,
+  status: DetailStatus,
+): { status: SessionAccessStatus; participant: ParticipantRecord | null } {
+  const map = getParticipantsMap();
+  const existing = map[token];
+
+  if (existing && existing.device_id !== null && existing.device_id !== deviceId) {
+    return { status: 'locked_other_device', participant: existing };
+  }
+
+  const question = QUESTIONS_BY_ID[questionId];
+  const prevDetailsForQ = existing?.answer_details?.[questionId] ?? {};
+  const nextDetailsForQ: Record<string, DetailStatus> = {
+    ...prevDetailsForQ,
+    [itemId]: status,
+  };
+  const nextAllDetails: Record<string, Record<string, DetailStatus>> = {
+    ...(existing?.answer_details ?? {}),
+    [questionId]: nextDetailsForQ,
+  };
+
+  const nextAnswers: Record<string, ScoreValue> = {
+    ...(existing?.answers ?? {}),
+  };
+  const nextOptions: Record<string, string> = {
+    ...(existing?.answer_options ?? {}),
+  };
+
+  if (question?.detailMatrix) {
+    const computedScore = computeMatrixScore(question, nextDetailsForQ);
+    nextAnswers[questionId] = computedScore;
+    const matchedOpt = question.options.find((o) => o.score === computedScore);
+    if (matchedOpt) {
+      nextOptions[questionId] = matchedOpt.key;
+    }
+  }
+
+  const updated: ParticipantRecord = {
+    token,
+    device_id: deviceId,
+    answers: nextAnswers,
+    answer_options: nextOptions,
+    answer_details: nextAllDetails,
     total_score: calculateTotalScore(nextAnswers),
     updated_at: new Date().toISOString(),
     is_demo_seed: existing?.is_demo_seed,
@@ -336,20 +405,61 @@ export function seedRehearsalHall(count = 24): number {
     return 2;
   };
 
+  const pickDetailStatus = (probs: [number, number, number]): DetailStatus => {
+    const r = Math.random();
+    if (r < probs[0]) return 'absent';
+    if (r < probs[0] + probs[1]) return 'box';
+    return 'tuned';
+  };
+
   let created = 0;
   for (let i = 1; i <= count; i++) {
     const token = `badge_${String(i).padStart(3, '0')}`;
     if (map[token]) continue;
 
     const answers: Record<string, ScoreValue> = {};
+    const answer_options: Record<string, string> = {};
+    const answer_details: Record<string, Record<string, DetailStatus>> = {};
+
     QUESTIONS.forEach((q, idx) => {
-      answers[q.id] = pickScore(weightProfiles[idx]);
+      if (q.detailMatrix) {
+        const itemDetails: Record<string, DetailStatus> = {};
+        q.detailMatrix.items.forEach((item) => {
+          // Vary realistic maturity per tool class
+          const itemProbs: [number, number, number] =
+            item.id === 'ngfw' || item.id === 'os'
+              ? [0.08, 0.42, 0.5]
+              : item.id === 'siem' || item.id === 'ad'
+                ? [0.22, 0.5, 0.28]
+                : item.id === 'pam' || item.id === 'k8s'
+                  ? [0.48, 0.35, 0.17]
+                  : [0.32, 0.44, 0.24];
+          itemDetails[item.id] = pickDetailStatus(itemProbs);
+        });
+        answer_details[q.id] = itemDetails;
+        const computed = computeMatrixScore(q, itemDetails);
+        answers[q.id] = computed;
+        const matched = q.options.find((o) => o.score === computed);
+        if (matched) answer_options[q.id] = matched.key;
+      } else {
+        const s = pickScore(weightProfiles[idx]);
+        answers[q.id] = s;
+        const matchingOpts = q.options.filter((o) => o.score === s);
+        if (matchingOpts.length === 1) {
+          answer_options[q.id] = matchingOpts[0].key;
+        } else if (matchingOpts.length > 1) {
+          // Favor intermediate 2-pt option (e.g. regular pentest without Red Team) ~65% of the time
+          answer_options[q.id] = Math.random() < 0.65 ? matchingOpts[0].key : matchingOpts[1].key;
+        }
+      }
     });
 
     map[token] = {
       token,
       device_id: `dev-${generateUuid().slice(0, 8)}`,
       answers,
+      answer_options,
+      answer_details,
       total_score: calculateTotalScore(answers),
       updated_at: new Date(now - (count - i) * 45000).toISOString(),
       is_demo_seed: true,

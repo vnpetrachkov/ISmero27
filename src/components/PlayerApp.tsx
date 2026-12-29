@@ -15,7 +15,7 @@ import {
   calculateTotalScore,
   getQuestionsForStage,
 } from '../data/questions';
-import type { ParticipantRecord, ScoreValue, UnlockedStage } from '../types';
+import type { DetailStatus, ParticipantRecord, ScoreValue, UnlockedStage } from '../types';
 import { BrandMark } from './BrandMark';
 import { FinalReport } from './FinalReport';
 import { StageView } from './StageView';
@@ -25,7 +25,8 @@ interface PlayerAppProps {
   isDemo: boolean;
   unlockedStage: UnlockedStage;
   participant: ParticipantRecord;
-  onSelectAnswer: (questionId: string, score: ScoreValue) => void;
+  onSelectAnswer: (questionId: string, score: ScoreValue, optionKey?: string) => void;
+  onSelectDetailItem: (questionId: string, itemId: string, status: DetailStatus) => void;
 }
 
 type ActivePane =
@@ -39,6 +40,7 @@ export function PlayerApp({
   unlockedStage,
   participant,
   onSelectAnswer,
+  onSelectDetailItem,
 }: PlayerAppProps) {
   const [activePane, setActivePane] = useState<ActivePane>(() => {
     if (unlockedStage === 1 || unlockedStage === 2 || unlockedStage === 3 || unlockedStage === 4) {
@@ -303,14 +305,19 @@ export function PlayerApp({
               <FinalReport
                 token={token}
                 answers={answers}
+                answerOptions={participant.answer_options}
+                answerDetails={participant.answer_details}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
               />
             ) : activeStageObj ? (
               <StageView
                 stage={activeStageObj}
                 answers={answers}
+                answerOptions={participant.answer_options}
+                answerDetails={participant.answer_details}
                 unlockedStage={unlockedStage}
                 onSelectAnswer={onSelectAnswer}
+                onSelectDetailItem={onSelectDetailItem}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
                 onOpenStage={handleOpenStage}
                 onOpenReport={handleOpenReport}

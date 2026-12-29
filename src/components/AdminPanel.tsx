@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Lock,
   LogOut,
   Maximize2,
@@ -40,6 +41,7 @@ import {
 } from '../store/gameStore';
 import type { ParticipantRecord, UnlockedStage } from '../types';
 import { BrandMark } from './BrandMark';
+import { AdminReports } from './admin/AdminReports';
 
 interface AdminPanelProps {
   unlockedStage: UnlockedStage;
@@ -47,7 +49,7 @@ interface AdminPanelProps {
   onExitAdmin: () => void;
 }
 
-type AdminTab = 'stage' | 'stats' | 'devices' | 'export';
+type AdminTab = 'stage' | 'stats' | 'devices' | 'reports' | 'export';
 type StatsFilter = 'active' | '1' | '2' | '3' | '4' | 'all';
 
 const STAGE_ORDER: UnlockedStage[] = [0, 1, 2, 3, 4, 5];
@@ -66,8 +68,14 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [reportGuestToken, setReportGuestToken] = useState<string | null>(null);
 
   const statsContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleOpenGuestReport = (token: string) => {
+    setReportGuestToken(token);
+    setTab('reports');
+  };
 
   const flash = (msg: string) => {
     setFeedbackMsg(msg);
@@ -301,6 +309,7 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
     { id: 'stage', label: 'Сцена', icon: Radio },
     { id: 'stats', label: 'Статистика зала', icon: BarChart3 },
     { id: 'devices', label: 'Устройства', icon: Smartphone },
+    { id: 'reports', label: 'Отчёты', icon: FileText },
     { id: 'export', label: 'Экспорт CSV', icon: Download },
   ];
 
@@ -802,7 +811,14 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
                         return (
                           <tr key={p.token} className="hover:bg-slate-800/35 transition-colors">
                             <td className="py-3 pr-4 font-mono text-slate-100 whitespace-nowrap">
-                              {p.token}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenGuestReport(p.token)}
+                                className="hover:text-emerald-300 underline decoration-slate-700 hover:decoration-emerald-400 underline-offset-4 transition-colors cursor-pointer"
+                                title="Открыть персональный отчёт участника"
+                              >
+                                {p.token}
+                              </button>
                               {p.is_demo_seed && (
                                 <span className="ml-2 font-sans text-[11px] text-slate-500">
                                   тест
@@ -846,6 +862,15 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
                               <div className="inline-flex items-center gap-2">
                                 <button
                                   type="button"
+                                  onClick={() => handleOpenGuestReport(p.token)}
+                                  className="min-h-[36px] px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-300 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  title="Открыть отчёт по гостю"
+                                >
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Отчёт</span>
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => handleResetDevice(p.token)}
                                   disabled={p.device_id === null}
                                   className="min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -874,7 +899,18 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
           </div>
         )}
 
-        {/* TAB 4: CSV EXPORT */}
+        {/* TAB 4: DETAILED & COMMERCIAL REPORTS */}
+        {tab === 'reports' && (
+          <AdminReports
+            participants={participants}
+            initialGuestToken={reportGuestToken}
+            onClearInitialGuestToken={() => setReportGuestToken(null)}
+            onSeedHall={handleSeedHall}
+            onFlash={flash}
+          />
+        )}
+
+        {/* TAB 5: CSV EXPORT */}
         {tab === 'export' && (
           <div className="space-y-5 animate-fade-up">
             <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-6 sm:p-8">

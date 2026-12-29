@@ -1,22 +1,30 @@
 import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
-import { STAGES, getQuestionsForStage } from '../data/questions';
-import type { ScoreValue, StageInfo, UnlockedStage } from '../types';
+import { STAGES, formatMatrixSummary, getQuestionsForStage } from '../data/questions';
+import type { DetailStatus, ScoreValue, StageInfo, UnlockedStage } from '../types';
 
 interface StageViewProps {
   stage: StageInfo;
   answers: Record<string, ScoreValue>;
+  answerOptions?: Record<string, string>;
+  answerDetails?: Record<string, Record<string, DetailStatus>>;
   unlockedStage: UnlockedStage;
-  onSelectAnswer: (questionId: string, score: ScoreValue) => void;
+  onSelectAnswer: (questionId: string, score: ScoreValue, optionKey?: string) => void;
+  onSelectDetailItem: (questionId: string, itemId: string, status: DetailStatus) => void;
   onBackToOverview: () => void;
   onOpenStage: (stageId: 1 | 2 | 3 | 4) => void;
   onOpenReport: () => void;
 }
 
+const MATRIX_STATUS_ORDER: DetailStatus[] = ['absent', 'box', 'tuned'];
+
 export function StageView({
   stage,
   answers,
+  answerOptions,
+  answerDetails,
   unlockedStage,
   onSelectAnswer,
+  onSelectDetailItem,
   onBackToOverview,
   onOpenStage,
   onOpenReport,
@@ -63,7 +71,23 @@ export function StageView({
       {/* Questions list */}
       <div className="space-y-6">
         {questions.map((question) => {
-          const selected = answers[question.id];
+          const selectedScore = answers[question.id];
+          const selectedOptionKey = answerOptions?.[question.id];
+          const matrixValues = answerDetails?.[question.id] ?? {};
+          const selectedOptionObj = selectedOptionKey
+            ? question.options.find((o) => o.key === selectedOptionKey)
+            : typeof selectedScore === 'number'
+              ? question.options.find((o) => o.score === selectedScore)
+              : undefined;
+
+          const matrixSummary = question.detailMatrix
+            ? formatMatrixSummary(question, matrixValues)
+            : null;
+          const matrixFilledCount = question.detailMatrix
+            ? question.detailMatrix.items.filter((i) => Boolean(matrixValues[i.id])).length
+            : 0;
+          const matrixTotalCount = question.detailMatrix?.items.length ?? 0;
+
           return (
             <article
               key={question.id}
@@ -73,17 +97,17 @@ export function StageView({
                 <span className="text-xs font-medium text-slate-400">
                   Вопрос {question.number} · {question.service}
                 </span>
-                {typeof selected === 'number' && (
+                {typeof selectedScore === 'number' && (
                   <span
                     className={`font-mono text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 ${
-                      selected === 0
+                      selectedScore === 0
                         ? 'text-red-400'
-                        : selected === 1
+                        : selectedScore === 1
                           ? 'text-amber-400'
                           : 'text-emerald-400'
                     }`}
                   >
-                    {selected} / 2 б.
+                    {selectedScore} / 2 б.
                   </span>
                 )}
               </div>
@@ -92,72 +116,159 @@ export function StageView({
                 {question.prompt}
               </h3>
 
-              <div className="space-y-2.5" role="radiogroup" aria-label={question.service}>
-                {question.options.map((opt) => {
-                  const isSelected = selected === opt.score;
-                  const stateClasses = isSelected
-                    ? opt.score === 0
-                      ? 'bg-red-500/12 border-red-500/70 text-slate-50'
-                      : opt.score === 1
-                        ? 'bg-amber-500/12 border-amber-500/70 text-slate-50'
-                        : 'bg-emerald-500/12 border-emerald-500/70 text-slate-50'
-                    : 'bg-[#0f172a]/70 border-slate-700/70 text-slate-200 hover:border-slate-500';
+              {/* Detailed per-type Matrix (e.g., Q7 SZI stack, Q9 Hardening layers) */}
+              {question.detailMatrix ? (
+                <div className="space-y-3">
+                  <div className="divide-y divide-slate-800/90 rounded-xl bg-[#0f172a]/70 border border-slate-700/60 px-3.5 sm:px-4">
+                    {question.detailMatrix.items.map((item) => {
+                      const current = matrixValues[item.id];
+                      return (
+                        <div
+                          key={item.id}
+                          className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-100 leading-tight">
+                              {item.label}
+                            </p>
+                            <p className="text-xs text-slate-400 mt-0.5">{item.shortHint}</p>
+                          </div>
 
-                  const letterClasses = isSelected
-                    ? opt.score === 0
-                      ? 'bg-red-500 text-white'
-                      : opt.score === 1
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300';
+                          <div
+                            className="grid grid-cols-3 gap-1.5 sm:w-[310px] shrink-0"
+                            role="radiogroup"
+                            aria-label={`${item.label} — ${item.shortHint}`}
+                          >
+                            {MATRIX_STATUS_ORDER.map((statusKey) => {
+                              const isActive = current === statusKey;
+                              const label = question.detailMatrix!.labels[statusKey];
+                              const activeStyle =
+                                statusKey === 'absent'
+                                  ? 'bg-red-500/20 border-red-500/80 text-red-200 font-semibold'
+                                  : statusKey === 'box'
+                                    ? 'bg-amber-500/20 border-amber-500/80 text-amber-200 font-semibold'
+                                    : 'bg-emerald-500/20 border-emerald-500/80 text-emerald-200 font-semibold';
 
-                  return (
-                    <button
-                      key={opt.letter}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => onSelectAnswer(question.id, opt.score)}
-                      className={`w-full min-h-[56px] text-left rounded-xl border px-3.5 py-3 flex items-start gap-3 transition-colors duration-150 active:scale-[0.99] cursor-pointer ${stateClasses}`}
+                              return (
+                                <button
+                                  key={statusKey}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isActive}
+                                  onClick={() =>
+                                    onSelectDetailItem(question.id, item.id, statusKey)
+                                  }
+                                  className={`min-h-[42px] px-2 rounded-lg border text-[11px] sm:text-xs transition-colors whitespace-nowrap cursor-pointer active:scale-[0.98] ${
+                                    isActive
+                                      ? activeStyle
+                                      : 'bg-[#151f33] border-slate-700/70 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                    <span className="font-mono tabular-nums">
+                      Заполнено: {matrixFilledCount} из {matrixTotalCount}
+                    </span>
+                    {matrixFilledCount < matrixTotalCount && (
+                      <span>Отметьте все позиции для точного расчёта</span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Choice options (3 or 4 realistic options) */
+                <div className="space-y-2.5" role="radiogroup" aria-label={question.service}>
+                  {question.options.map((opt) => {
+                    const isSelected = selectedOptionKey
+                      ? selectedOptionKey === opt.key
+                      : selectedScore === opt.score && selectedOptionObj?.key === opt.key;
+
+                    const stateClasses = isSelected
+                      ? opt.score === 0
+                        ? 'bg-red-500/12 border-red-500/70 text-slate-50'
+                        : opt.score === 1
+                          ? 'bg-amber-500/12 border-amber-500/70 text-slate-50'
+                          : 'bg-emerald-500/12 border-emerald-500/70 text-slate-50'
+                      : 'bg-[#0f172a]/70 border-slate-700/70 text-slate-200 hover:border-slate-500';
+
+                    const letterClasses = isSelected
+                      ? opt.score === 0
+                        ? 'bg-red-500 text-white'
+                        : opt.score === 1
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-emerald-500 text-slate-950'
+                      : 'bg-slate-800 text-slate-300';
+
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => onSelectAnswer(question.id, opt.score, opt.key)}
+                        className={`w-full min-h-[56px] text-left rounded-xl border px-3.5 py-3 flex items-start gap-3 transition-colors duration-150 active:scale-[0.99] cursor-pointer ${stateClasses}`}
+                      >
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold font-mono shrink-0 mt-0.5 transition-colors ${letterClasses}`}
+                        >
+                          {isSelected ? <Check className="w-4 h-4" strokeWidth={2.5} /> : opt.letter}
+                        </span>
+                        <span className="flex-1 text-sm sm:text-[15px] leading-snug">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`font-mono text-xs tabular-nums shrink-0 mt-1 ${
+                            isSelected ? 'text-slate-100 font-semibold' : 'text-slate-500'
+                          }`}
+                        >
+                          {opt.score} б.
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {typeof selectedScore === 'number' && (
+                <div className="mt-4 pt-3.5 border-t border-slate-700/60 space-y-1.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={
+                        selectedScore === 0
+                          ? 'text-red-300'
+                          : selectedScore === 1
+                            ? 'text-amber-300'
+                            : 'text-emerald-300'
+                      }
                     >
-                      <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold font-mono shrink-0 mt-0.5 transition-colors ${letterClasses}`}
-                      >
-                        {isSelected ? <Check className="w-4 h-4" strokeWidth={2.5} /> : opt.letter}
-                      </span>
-                      <span className="flex-1 text-sm sm:text-[15px] leading-snug">
-                        {opt.label}
-                      </span>
-                      <span
-                        className={`font-mono text-xs tabular-nums shrink-0 mt-1 ${
-                          isSelected ? 'text-slate-100 font-semibold' : 'text-slate-500'
-                        }`}
-                      >
-                        {opt.score} б.
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {typeof selected === 'number' && (
-                <div className="mt-4 pt-3.5 border-t border-slate-700/60 flex items-center justify-between gap-3 text-xs">
-                  <span
-                    className={
-                      selected === 0
-                        ? 'text-red-300'
-                        : selected === 1
-                          ? 'text-amber-300'
-                          : 'text-emerald-300'
-                    }
-                  >
-                    {selected === 0
-                      ? 'Преимущество у Атакующего'
-                      : selected === 1
-                        ? 'Есть риск — зона для усиления'
-                        : 'Преимущество у Защитника'}
-                  </span>
-                  <span className="text-slate-400">Ответ сохранен</span>
+                      {selectedScore === 0
+                        ? 'Преимущество у Атакующего'
+                        : selectedScore === 1
+                          ? 'Есть риск — зона для усиления'
+                          : 'Преимущество у Защитника'}
+                    </span>
+                    <span className="text-slate-400">
+                      {question.detailMatrix
+                        ? `Итоговая оценка: ${selectedScore} / 2 б.`
+                        : 'Ответ сохранен'}
+                    </span>
+                  </div>
+                  {matrixSummary && (
+                    <p className="text-slate-400 leading-relaxed">{matrixSummary}</p>
+                  )}
+                  {selectedOptionObj?.upsellNote && (
+                    <p className="text-slate-400 leading-relaxed">
+                      Зона развития: {selectedOptionObj.upsellNote}.
+                    </p>
+                  )}
                 </div>
               )}
             </article>
