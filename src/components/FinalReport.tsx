@@ -1,0 +1,329 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  MAX_TOTAL_SCORE,
+  QUESTIONS,
+  calculateTotalScore,
+  getMaturityLevel,
+  getSecurityIndexPercent,
+} from '../data/questions';
+import type { ScoreValue } from '../types';
+import { downloadReportCardImage } from '../utils/reportCard';
+import { RadarChart } from './RadarChart';
+
+interface FinalReportProps {
+  token: string;
+  answers: Record<string, ScoreValue>;
+  onBackToOverview: () => void;
+}
+
+export function FinalReport({ token, answers, onBackToOverview }: FinalReportProps) {
+  const [copied, setCopied] = useState(false);
+
+  const totalScore = calculateTotalScore(answers);
+  const indexPercent = getSecurityIndexPercent(totalScore);
+  const maturity = getMaturityLevel(totalScore);
+
+  const criticalGaps = QUESTIONS.filter((q) => answers[q.id] === 0);
+  const growthPoints = QUESTIONS.filter((q) => answers[q.id] === 1);
+  const strongAreas = QUESTIONS.filter((q) => answers[q.id] === 2);
+
+  const handleSaveCard = () => {
+    downloadReportCardImage(token, answers, totalScore);
+  };
+
+  const handleCopySummary = async () => {
+    const lines = [
+      `Кибер-Чек-Ап — Итоги (Токен: ${token})`,
+      `Индекс защищенности: ${indexPercent}% (${totalScore}/${MAX_TOTAL_SCORE} баллов)`,
+      `Уровень зрелости: ${maturity.label}`,
+      `Критические пробелы (0 б.): ${criticalGaps.length}`,
+      `Точки роста (1 б.): ${growthPoints.length}`,
+      `Сильные стороны (2 б.): ${strongAreas.length}`,
+    ];
+    if (criticalGaps.length > 0) {
+      lines.push('', 'Приоритетные шаги:');
+      criticalGaps.forEach((q) => {
+        lines.push(`- ${q.service}: ${q.recommendation}`);
+      });
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // Clipboard API unavailable in restricted iframe contexts
+    }
+  };
+
+  const statusTextColor =
+    maturity.key === 'basic'
+      ? 'text-red-400'
+      : maturity.key === 'developing'
+        ? 'text-amber-400'
+        : 'text-emerald-400';
+
+  const barBgColor =
+    maturity.key === 'basic'
+      ? 'bg-red-500'
+      : maturity.key === 'developing'
+        ? 'bg-amber-500'
+        : 'bg-emerald-500';
+
+  return (
+    <section className="animate-fade-up space-y-6">
+      <button
+        type="button"
+        onClick={onBackToOverview}
+        className="lg:hidden inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 transition-colors min-h-[44px] pr-3"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>К списку этапов</span>
+      </button>
+
+      {/* Main Maturity Index card */}
+      <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 mb-5">
+          <span>Итоговый отчет участника</span>
+          <span className="font-mono text-slate-300">Токен: {token}</span>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <p className="text-sm text-slate-400 mb-1">Индекс защищенности</p>
+            <div className="flex items-baseline gap-4 flex-wrap">
+              <span className="text-5xl sm:text-6xl font-extrabold text-slate-50 font-mono tabular-nums tracking-tight leading-none">
+                {indexPercent}%
+              </span>
+              <div className="flex flex-col">
+                <span className={`text-lg sm:text-xl font-bold ${statusTextColor}`}>
+                  {maturity.label}
+                </span>
+                <span className="text-xs sm:text-sm font-mono tabular-nums text-slate-400">
+                  {totalScore} из {MAX_TOTAL_SCORE} баллов
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 text-sm sm:text-[15px] text-slate-300 max-w-2xl leading-relaxed">
+              {maturity.description}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleSaveCard}
+              className="min-h-[46px] px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Сохранить отчет</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySummary}
+              className="min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              <span>{copied ? 'Скопировано' : 'Копировать'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Maturity gauge bar */}
+        <div className="mt-6">
+          <div className="h-2.5 w-full rounded-full bg-[#0f172a] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${barBgColor}`}
+              style={{ width: `${Math.max(indexPercent, 4)}%` }}
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Базовый (0–35%)</span>
+            <span>Развивающийся (40–70%)</span>
+            <span>Зрелая защита (75–100%)</span>
+          </div>
+        </div>
+
+        {/* Compact counts row separated by hairlines */}
+        <div className="mt-6 pt-5 border-t border-slate-700/60 grid grid-cols-3 gap-4">
+          <div>
+            <p className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-red-400">
+              {criticalGaps.length}
+            </p>
+            <p className="text-xs text-slate-400 mt-0.5">Критические пробелы</p>
+          </div>
+          <div>
+            <p className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-amber-400">
+              {growthPoints.length}
+            </p>
+            <p className="text-xs text-slate-400 mt-0.5">Точки роста</p>
+          </div>
+          <div>
+            <p className="font-mono text-2xl sm:text-3xl font-bold tabular-nums text-emerald-400">
+              {strongAreas.length}
+            </p>
+            <p className="text-xs text-slate-400 mt-0.5">Сильные зоны</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Radar chart + 10-domain progress bars */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6 flex flex-col">
+          <div className="mb-3">
+            <h3 className="text-lg font-bold text-slate-100">Профиль защищенности</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Соотношение баллов по всем 10 направлениям проверки
+            </p>
+          </div>
+          <div className="flex-1 flex items-center justify-center py-2">
+            <RadarChart answers={answers} size={350} />
+          </div>
+          <div className="pt-3 border-t border-slate-700/60 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500" />0 б. — Пробел
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />1 б. — Точка роста
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />2 б. — Зрело
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6">
+          <div className="mb-4">
+            <h3 className="text-lg font-bold text-slate-100">Оценка по направлениям</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Детализация результатов по каждому вопросу чек-апа
+            </p>
+          </div>
+          <div className="divide-y divide-slate-700/50">
+            {QUESTIONS.map((q) => {
+              const score = typeof answers[q.id] === 'number' ? answers[q.id] : 0;
+              const widthPct = score === 0 ? 8 : score === 1 ? 52 : 100;
+              const barColor =
+                score === 0 ? 'bg-red-500' : score === 1 ? 'bg-amber-500' : 'bg-emerald-500';
+              const textColor =
+                score === 0 ? 'text-red-400' : score === 1 ? 'text-amber-400' : 'text-emerald-400';
+
+              return (
+                <div key={q.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-3 text-sm mb-1.5">
+                    <span className="text-slate-200 truncate">
+                      {q.number}. {q.service}
+                    </span>
+                    <span className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${textColor}`}>
+                      {score}/2
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#0f172a] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-200 ${barColor}`}
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Critical Gaps (0 points) */}
+      <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5 mb-1">
+          <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" strokeWidth={1.9} />
+          <h3 className="text-lg font-bold text-slate-100">
+            Критические пробелы ({criticalGaps.length})
+          </h3>
+        </div>
+        <p className="text-xs text-slate-400 mb-4">
+          Направления с оценкой 0 баллов — максимальное преимущество на стороне атакующего
+        </p>
+
+        {criticalGaps.length === 0 ? (
+          <div className="flex items-center gap-2.5 text-sm text-emerald-300 pt-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Критических пробелов не выявлено — ни одного направления с оценкой 0 баллов.</span>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-700/60">
+            {criticalGaps.map((q) => (
+              <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
+                    {q.number}. {q.service}
+                  </h4>
+                  <span className="font-mono text-xs text-red-400 whitespace-nowrap shrink-0">
+                    0 баллов
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-red-200/90 leading-relaxed">
+                  <span className="font-semibold text-red-300">Риск:</span> {q.risk}
+                </p>
+                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Growth Points (1 point) */}
+      <div className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5 mb-1">
+          <TrendingUp className="w-5 h-5 text-amber-400 shrink-0" strokeWidth={1.9} />
+          <h3 className="text-lg font-bold text-slate-100">
+            Точки роста ({growthPoints.length})
+          </h3>
+        </div>
+        <p className="text-xs text-slate-400 mb-4">
+          Направления с оценкой 1 балл — процессы начаты, но требуют системного усиления
+        </p>
+
+        {growthPoints.length === 0 ? (
+          <div className="flex items-center gap-2.5 text-sm text-emerald-300 pt-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              {criticalGaps.length === 0
+                ? 'Все 10 направлений оценены на максимальный балл (20 из 20)!'
+                : 'Направлений с оценкой 1 балл нет.'}
+            </span>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-700/60">
+            {growthPoints.map((q) => (
+              <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h4 className="text-sm sm:text-[15px] font-semibold text-slate-100">
+                    {q.number}. {q.service}
+                  </h4>
+                  <span className="font-mono text-xs text-amber-400 whitespace-nowrap shrink-0">
+                    1 балл
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed">
+                  <span className="font-semibold text-amber-300">Риск:</span> {q.risk}
+                </p>
+                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  <span className="font-semibold text-emerald-400">Шаг:</span> {q.recommendation}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

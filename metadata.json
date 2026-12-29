@@ -1,0 +1,6 @@
+{
+  "name": "Кибер-Чек-Ап: Атакующий против Защитника",
+  "description": "Интерактивный чек-ап зрелости информационной безопасности для офлайн-конференции с QR-бейджами, Device Lock и управлением этапами со сцены.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
