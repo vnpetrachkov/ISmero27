@@ -1,12 +1,10 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-canvas: #0f172a;
-  --color-surface: #151f33;
-  --color-surface-raised: #1b2840;
   --color-attacker: #ef4444;
   --color-defender: #10b981;
   --color-caution: #f59e0b;
@@ -14,21 +12,35 @@
 
 @layer base {
   html {
-    background-color: #0f172a;
-    color: #f1f5f9;
+    background-color: #f4f6fa;
+    color: #0f172a;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 
+  html.dark {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
   body {
     min-height: 100dvh;
+    background-color: #f4f6fa;
+    color: #0f172a;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 0% 0%, rgba(239, 68, 68, 0.045), transparent 60%),
+      radial-gradient(ellipse 80% 45% at 100% 0%, rgba(16, 185, 129, 0.055), transparent 60%);
+    background-attachment: fixed;
+    overflow-x: clip;
+  }
+
+  html.dark body {
     background-color: #0f172a;
+    color: #f1f5f9;
     background-image:
       radial-gradient(ellipse 80% 45% at 0% 0%, rgba(239, 68, 68, 0.06), transparent 60%),
       radial-gradient(ellipse 80% 45% at 100% 0%, rgba(16, 185, 129, 0.07), transparent 60%);
-    background-attachment: fixed;
-    overflow-x: clip;
   }
 
   :focus-visible {
@@ -63,4 +75,69 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .print-subtle-bg {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .print-text-dark {
+    color: #0f172a !important;
+  }
+
+  .print-text-muted {
+    color: #475569 !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  a {
+    color: #0f172a !important;
+    text-decoration: none !important;
+  }
+}
+
+.print-only {
+  display: none;
 }

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminPanel } from './components/AdminPanel';
 import { DeviceLockedScreen } from './components/DeviceLockedScreen';
 import { PlayerApp } from './components/PlayerApp';
+import { TestingGuide } from './components/TestingGuide';
 import {
   ensureParticipantSession,
   getAllParticipants,
@@ -26,13 +27,18 @@ import type {
   UnlockedStage,
 } from './types';
 
-function checkIsAdminHash(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.location.hash.toLowerCase() === '#admin';
+type HashRoute = 'player' | 'admin' | 'guide';
+
+function getHashRoute(): HashRoute {
+  if (typeof window === 'undefined') return 'player';
+  const h = window.location.hash.toLowerCase();
+  if (h === '#admin') return 'admin';
+  if (h === '#guide') return 'guide';
+  return 'player';
 }
 
 export default function App() {
-  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => checkIsAdminHash());
+  const [route, setRoute] = useState<HashRoute>(() => getHashRoute());
   const [tokenInfo] = useState<{ token: string; isDemo: boolean }>(() => getTokenFromUrl());
   const [deviceId] = useState<string>(() => getOrCreateDeviceId());
 
@@ -43,12 +49,12 @@ export default function App() {
     getAllParticipants(),
   );
 
-  // Bind badge token to current device on initial entry (when NOT in #admin)
+  // Bind badge token to current device on initial entry (when on player route)
   const [sessionState, setSessionState] = useState<{
     status: SessionAccessStatus;
     participant: ParticipantRecord;
   }>(() => {
-    if (checkIsAdminHash()) {
+    if (getHashRoute() !== 'player') {
       return {
         status: 'ok',
         participant: {
@@ -75,13 +81,13 @@ export default function App() {
 
     if (check.participant) {
       // If admin reset device_id to null, re-bind seamlessly while keeping answers
-      if (check.participant.device_id === null && !checkIsAdminHash()) {
+      if (check.participant.device_id === null && getHashRoute() === 'player') {
         const rebound = ensureParticipantSession(tokenInfo.token, deviceId);
         setSessionState(rebound);
       } else {
         setSessionState({ status: 'ok', participant: check.participant });
       }
-    } else if (!checkIsAdminHash()) {
+    } else if (getHashRoute() === 'player') {
       // Record was cleared from admin panel in another tab — re-register fresh empty record
       setSessionState(ensureParticipantSession(tokenInfo.token, deviceId));
     }
@@ -89,10 +95,10 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const nextAdmin = checkIsAdminHash();
-      setIsAdminRoute(nextAdmin);
-      if (!nextAdmin) {
-        // Re-verify session upon returning from #admin (supports testing Device Lock immediately)
+      const nextRoute = getHashRoute();
+      setRoute(nextRoute);
+      if (nextRoute === 'player') {
+        // Re-verify session upon returning to game (supports testing Device Lock immediately)
         const result = ensureParticipantSession(tokenInfo.token, deviceId);
         setSessionState(result);
         setAllParticipants(getAllParticipants());
@@ -153,7 +159,11 @@ export default function App() {
     window.location.hash = '';
   }, []);
 
-  if (isAdminRoute) {
+  if (route === 'guide') {
+    return <TestingGuide onExitGuide={handleExitAdmin} />;
+  }
+
+  if (route === 'admin') {
     return (
       <AdminPanel
         unlockedStage={unlockedStage}

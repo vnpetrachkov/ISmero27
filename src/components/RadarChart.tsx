@@ -1,3 +1,4 @@
+import { useTheme } from '../context/ThemeContext';
 import { QUESTIONS } from '../data/questions';
 import type { ScoreValue } from '../types';
 
@@ -7,6 +8,7 @@ interface RadarChartProps {
 }
 
 export function RadarChart({ answers, size = 340 }: RadarChartProps) {
+  const { isDark } = useTheme();
   const cx = size / 2;
   const cy = size / 2;
   const maxRadius = size * 0.31;
@@ -48,6 +50,13 @@ export function RadarChart({ answers, size = 340 }: RadarChartProps) {
     return '#10b981';
   };
 
+  const gridFill = isDark ? 'rgba(30, 41, 59, 0.45)' : 'rgba(226, 232, 240, 0.45)';
+  const gridStroke = isDark ? '#334155' : '#cbd5e1';
+  const vertexStroke = isDark ? '#0f172a' : '#ffffff';
+  const labelColor = isDark ? '#cbd5e1' : '#334155';
+  const dataFill = isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.18)';
+  const dataStroke = isDark ? '#10b981' : '#059669';
+
   return (
     <div className="w-full flex items-center justify-center">
       <svg
@@ -56,19 +65,17 @@ export function RadarChart({ answers, size = 340 }: RadarChartProps) {
         role="img"
         aria-label="Радарная диаграмма зрелости по 10 направлениям информационной безопасности"
       >
-        {/* Outer grid polygon */}
         {levels.map((ratio) => (
           <polygon
             key={ratio}
             points={buildPolygon(ratio)}
-            fill={ratio === 1 ? 'rgba(30, 41, 59, 0.45)' : 'none'}
-            stroke="#334155"
+            fill={ratio === 1 ? gridFill : 'none'}
+            stroke={gridStroke}
             strokeWidth={ratio === 1 ? 1.25 : 0.9}
             strokeDasharray={ratio === 1 ? undefined : '3 3'}
           />
         ))}
 
-        {/* Axis spokes */}
         {QUESTIONS.map((q, i) => {
           const outer = getPoint(i, 1);
           return (
@@ -78,22 +85,20 @@ export function RadarChart({ answers, size = 340 }: RadarChartProps) {
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              stroke="#334155"
+              stroke={gridStroke}
               strokeWidth={0.9}
             />
           );
         })}
 
-        {/* Data polygon */}
         <polygon
           points={dataPolygon}
-          fill="rgba(16, 185, 129, 0.2)"
-          stroke="#10b981"
+          fill={dataFill}
+          stroke={dataStroke}
           strokeWidth={2}
           strokeLinejoin="round"
         />
 
-        {/* Data vertices */}
         {dataPoints.map((p, i) => (
           <circle
             key={QUESTIONS[i].id}
@@ -101,20 +106,33 @@ export function RadarChart({ answers, size = 340 }: RadarChartProps) {
             cy={p.y}
             r={4.2}
             fill={vertexColor(p.score as ScoreValue)}
-            stroke="#0f172a"
+            stroke={vertexStroke}
             strokeWidth={1.5}
           />
         ))}
 
-        {/* Labels around perimeter */}
         {QUESTIONS.map((q, i) => {
           const labelPoint = getPoint(i, 1.26);
           const cos = Math.cos(labelPoint.angle);
           const textAnchor = cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle';
-          const dy = Math.sin(labelPoint.angle) > 0.65 ? 6 : Math.sin(labelPoint.angle) < -0.65 ? -2 : 4;
+          const dy =
+            Math.sin(labelPoint.angle) > 0.65 ? 6 : Math.sin(labelPoint.angle) < -0.65 ? -2 : 4;
           const score = answers[q.id];
-          const valColor =
-            score === 0 ? '#fca5a5' : score === 1 ? '#fcd34d' : score === 2 ? '#6ee7b7' : '#94a3b8';
+          const valColor = isDark
+            ? score === 0
+              ? '#fca5a5'
+              : score === 1
+                ? '#fcd34d'
+                : score === 2
+                  ? '#6ee7b7'
+                  : '#94a3b8'
+            : score === 0
+              ? '#dc2626'
+              : score === 1
+                ? '#b45309'
+                : score === 2
+                  ? '#047857'
+                  : '#64748b';
 
           return (
             <g key={`lbl-${q.id}`}>
@@ -122,7 +140,7 @@ export function RadarChart({ answers, size = 340 }: RadarChartProps) {
                 x={labelPoint.x}
                 y={labelPoint.y + dy - 4}
                 textAnchor={textAnchor}
-                fill="#cbd5e1"
+                fill={labelColor}
                 fontSize="10.5"
                 fontWeight="600"
                 fontFamily="Manrope, system-ui, sans-serif"

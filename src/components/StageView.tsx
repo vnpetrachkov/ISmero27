@@ -44,26 +44,26 @@ export function StageView({
         <button
           type="button"
           onClick={onBackToOverview}
-          className="lg:hidden inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 transition-colors mb-3 min-h-[44px] pr-3"
+          className="lg:hidden inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100 transition-colors mb-3 min-h-[44px] pr-3"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>К списку этапов</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 mb-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mb-1.5">
           <span>Этап {stage.id}</span>
           <span aria-hidden="true">·</span>
           <span>{stage.kicker}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums text-emerald-400">
+          <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
             Отвечено {answeredInStage}/{questions.length}
           </span>
         </div>
 
-        <h2 className="text-2xl sm:text-[28px] font-bold text-slate-100 leading-tight text-balance">
+        <h2 className="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-slate-100 leading-tight text-balance">
           {stage.title}
         </h2>
-        <p className="text-sm sm:text-[15px] text-slate-400 mt-1.5 leading-relaxed">
+        <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
           {stage.subtitle}
         </p>
       </div>
@@ -91,20 +91,20 @@ export function StageView({
           return (
             <article
               key={question.id}
-              className="rounded-2xl bg-[#151f33] border border-slate-700/70 p-5 sm:p-6"
+              className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6"
             >
               <div className="flex items-start justify-between gap-3 mb-2">
-                <span className="text-xs font-medium text-slate-400">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Вопрос {question.number} · {question.service}
                 </span>
                 {typeof selectedScore === 'number' && (
                   <span
                     className={`font-mono text-xs font-semibold tabular-nums whitespace-nowrap shrink-0 ${
                       selectedScore === 0
-                        ? 'text-red-400'
+                        ? 'text-red-600 dark:text-red-400'
                         : selectedScore === 1
-                          ? 'text-amber-400'
-                          : 'text-emerald-400'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-emerald-700 dark:text-emerald-400'
                     }`}
                   >
                     {selectedScore} / 2 б.
@@ -112,14 +112,14 @@ export function StageView({
                 )}
               </div>
 
-              <h3 className="text-base sm:text-lg font-semibold text-slate-100 leading-snug mb-4">
+              <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 leading-snug mb-4">
                 {question.prompt}
               </h3>
 
               {/* Detailed per-type Matrix (e.g., Q7 SZI stack, Q9 Hardening layers) */}
               {question.detailMatrix ? (
                 <div className="space-y-3">
-                  <div className="divide-y divide-slate-800/90 rounded-xl bg-[#0f172a]/70 border border-slate-700/60 px-3.5 sm:px-4">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-800/90 rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-700/60 px-3.5 sm:px-4">
                     {question.detailMatrix.items.map((item) => {
                       const current = matrixValues[item.id];
                       return (
@@ -128,10 +128,10 @@ export function StageView({
                           className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-100 leading-tight">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                               {item.label}
                             </p>
-                            <p className="text-xs text-slate-400 mt-0.5">{item.shortHint}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.shortHint}</p>
                           </div>
 
                           <div
@@ -144,10 +144,10 @@ export function StageView({
                               const label = question.detailMatrix!.labels[statusKey];
                               const activeStyle =
                                 statusKey === 'absent'
-                                  ? 'bg-red-500/20 border-red-500/80 text-red-200 font-semibold'
+                                  ? 'bg-red-500/12 dark:bg-red-500/20 border-red-500/70 dark:border-red-500/80 text-red-700 dark:text-red-200 font-semibold'
                                   : statusKey === 'box'
-                                    ? 'bg-amber-500/20 border-amber-500/80 text-amber-200 font-semibold'
-                                    : 'bg-emerald-500/20 border-emerald-500/80 text-emerald-200 font-semibold';
+                                    ? 'bg-amber-500/12 dark:bg-amber-500/20 border-amber-500/70 dark:border-amber-500/80 text-amber-800 dark:text-amber-200 font-semibold'
+                                    : 'bg-emerald-500/12 dark:bg-emerald-500/20 border-emerald-500/70 dark:border-emerald-500/80 text-emerald-800 dark:text-emerald-200 font-semibold';
 
                               return (
                                 <button
@@ -161,7 +161,7 @@ export function StageView({
                                   className={`min-h-[42px] px-2 rounded-lg border text-[11px] sm:text-xs transition-colors whitespace-nowrap cursor-pointer active:scale-[0.98] ${
                                     isActive
                                       ? activeStyle
-                                      : 'bg-[#151f33] border-slate-700/70 text-slate-400 hover:text-slate-200 hover:border-slate-500'
+                                      : 'bg-white dark:bg-[#151f33] border-slate-300 dark:border-slate-700/70 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500'
                                   }`}
                                 >
                                   {label}
@@ -174,7 +174,7 @@ export function StageView({
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pt-1">
                     <span className="font-mono tabular-nums">
                       Заполнено: {matrixFilledCount} из {matrixTotalCount}
                     </span>
@@ -193,19 +193,19 @@ export function StageView({
 
                     const stateClasses = isSelected
                       ? opt.score === 0
-                        ? 'bg-red-500/12 border-red-500/70 text-slate-50'
+                        ? 'bg-red-500/10 dark:bg-red-500/12 border-red-500/60 dark:border-red-500/70 text-slate-950 dark:text-slate-50'
                         : opt.score === 1
-                          ? 'bg-amber-500/12 border-amber-500/70 text-slate-50'
-                          : 'bg-emerald-500/12 border-emerald-500/70 text-slate-50'
-                      : 'bg-[#0f172a]/70 border-slate-700/70 text-slate-200 hover:border-slate-500';
+                          ? 'bg-amber-500/10 dark:bg-amber-500/12 border-amber-500/60 dark:border-amber-500/70 text-slate-950 dark:text-slate-50'
+                          : 'bg-emerald-500/10 dark:bg-emerald-500/12 border-emerald-500/65 dark:border-emerald-500/70 text-slate-950 dark:text-slate-50'
+                      : 'bg-slate-50 dark:bg-[#0f172a]/70 border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500';
 
                     const letterClasses = isSelected
                       ? opt.score === 0
-                        ? 'bg-red-500 text-white'
+                        ? 'bg-red-600 dark:bg-red-500 text-white'
                         : opt.score === 1
                           ? 'bg-amber-500 text-slate-950'
-                          : 'bg-emerald-500 text-slate-950'
-                      : 'bg-slate-800 text-slate-300';
+                          : 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
 
                     return (
                       <button
@@ -226,7 +226,9 @@ export function StageView({
                         </span>
                         <span
                           className={`font-mono text-xs tabular-nums shrink-0 mt-1 ${
-                            isSelected ? 'text-slate-100 font-semibold' : 'text-slate-500'
+                            isSelected
+                              ? 'text-slate-900 dark:text-slate-100 font-semibold'
+                              : 'text-slate-500'
                           }`}
                         >
                           {opt.score} б.
@@ -238,16 +240,16 @@ export function StageView({
               )}
 
               {typeof selectedScore === 'number' && (
-                <div className="mt-4 pt-3.5 border-t border-slate-700/60 space-y-1.5 text-xs">
+                <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
-                      className={
+                      className={`font-medium ${
                         selectedScore === 0
-                          ? 'text-red-300'
+                          ? 'text-red-700 dark:text-red-300'
                           : selectedScore === 1
-                            ? 'text-amber-300'
-                            : 'text-emerald-300'
-                      }
+                            ? 'text-amber-800 dark:text-amber-300'
+                            : 'text-emerald-800 dark:text-emerald-300'
+                      }`}
                     >
                       {selectedScore === 0
                         ? 'Преимущество у Атакующего'
@@ -255,17 +257,17 @@ export function StageView({
                           ? 'Есть риск — зона для усиления'
                           : 'Преимущество у Защитника'}
                     </span>
-                    <span className="text-slate-400">
+                    <span className="text-slate-500 dark:text-slate-400">
                       {question.detailMatrix
                         ? `Итоговая оценка: ${selectedScore} / 2 б.`
                         : 'Ответ сохранен'}
                     </span>
                   </div>
                   {matrixSummary && (
-                    <p className="text-slate-400 leading-relaxed">{matrixSummary}</p>
+                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{matrixSummary}</p>
                   )}
                   {selectedOptionObj?.upsellNote && (
-                    <p className="text-slate-400 leading-relaxed">
+                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                       Зона развития: {selectedOptionObj.upsellNote}.
                     </p>
                   )}
@@ -277,35 +279,35 @@ export function StageView({
       </div>
 
       {/* Bottom stage transition */}
-      <div className="mt-6 rounded-2xl bg-[#151f33] border border-slate-700/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="mt-6 rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="text-sm">
           {!stageDone ? (
-            <p className="text-slate-300">
+            <p className="text-slate-700 dark:text-slate-300">
               Ответьте на все вопросы этапа ({answeredInStage} из {questions.length}), чтобы
               зафиксировать результат.
             </p>
           ) : nextStage ? (
             isNextStageUnlocked ? (
-              <p className="text-emerald-300 font-medium">
+              <p className="text-emerald-700 dark:text-emerald-300 font-medium">
                 Этап завершен. Следующий этап уже открыт ведущим.
               </p>
             ) : (
-              <p className="text-slate-300 flex items-center gap-2">
-                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+              <p className="text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <Lock className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span>Этап откроется по команде ведущего со сцены</span>
               </p>
             )
           ) : isReportUnlocked ? (
-            <p className="text-emerald-300 font-medium">
+            <p className="text-emerald-700 dark:text-emerald-300 font-medium">
               Все 10 вопросов заполнены. Финальный отчет открыт!
             </p>
           ) : totalAnswered < 10 ? (
-            <p className="text-slate-300">
+            <p className="text-slate-700 dark:text-slate-300">
               Отвечено {totalAnswered} из 10 вопросов. Проверьте предыдущие этапы.
             </p>
           ) : (
-            <p className="text-slate-300 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+            <p className="text-slate-700 dark:text-slate-300 flex items-center gap-2">
+              <Lock className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
               <span>Все ответы сохранены. Итоговый отчет откроется со сцены.</span>
             </p>
           )}
@@ -316,7 +318,7 @@ export function StageView({
             <button
               type="button"
               onClick={() => onOpenStage(nextStage.id)}
-              className="w-full sm:w-auto min-h-[46px] px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="w-full sm:w-auto min-h-[46px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
               <span>К этапу {nextStage.id}</span>
               <ArrowRight className="w-4 h-4" />
@@ -327,7 +329,7 @@ export function StageView({
             <button
               type="button"
               onClick={onOpenReport}
-              className="w-full sm:w-auto min-h-[46px] px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="w-full sm:w-auto min-h-[46px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
               <span>Открыть отчет</span>
               <ArrowRight className="w-4 h-4" />
