@@ -410,7 +410,7 @@ export function PlayerApp({
               href="#guide"
               className="hover:text-slate-900 dark:hover:text-slate-300 transition-colors underline underline-offset-4"
             >
-              Инструкция по тестированию (#guide)
+              Руководство пользователя (#guide)
             </a>
             <a
               href="#admin"

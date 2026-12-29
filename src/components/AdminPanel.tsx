@@ -72,7 +72,6 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetToStageZero, setResetToStageZero] = useState(false);
-  const [resetGuideChecklist, setResetGuideChecklist] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reportGuestToken, setReportGuestToken] = useState<string | null>(null);
 
@@ -182,7 +181,6 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
     const targetStage: UnlockedStage = resetToStageZero ? 0 : 1;
     resetTestingSession({
       resetStageTo: targetStage,
-      clearGuideChecklist: resetGuideChecklist,
     });
     setReportGuestToken(null);
     setConfirmClearAll(false);
@@ -359,7 +357,7 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
               href="#guide"
               className="text-xs sm:text-sm text-slate-600 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-300 transition-colors whitespace-nowrap min-h-[40px] inline-flex items-center px-1.5 sm:px-2"
             >
-              Инструкция
+              Руководство
             </a>
             <button
               type="button"
@@ -1101,15 +1099,6 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
                 <span>
                   Закрыть все этапы (код 0 — ожидание старта) вместо открытия Этапа 1
                 </span>
-              </label>
-              <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={resetGuideChecklist}
-                  onChange={(e) => setResetGuideChecklist(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0"
-                />
-                <span>Также сбросить галочки чек-листа в инструкции (#guide)</span>
               </label>
             </div>
 
