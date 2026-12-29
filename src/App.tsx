@@ -90,6 +90,17 @@ export default function App() {
     } else if (getHashRoute() === 'player') {
       // Record was cleared from admin panel in another tab — re-register fresh empty record
       setSessionState(ensureParticipantSession(tokenInfo.token, deviceId));
+    } else {
+      setSessionState({
+        status: 'ok',
+        participant: {
+          token: tokenInfo.token,
+          device_id: deviceId,
+          answers: {},
+          total_score: 0,
+          updated_at: new Date().toISOString(),
+        },
+      });
     }
   }, [tokenInfo.token, deviceId]);
 

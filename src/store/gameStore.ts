@@ -490,6 +490,33 @@ export function clearAllParticipants(): void {
   saveParticipantsMap({});
 }
 
+export const GUIDE_CHECKLIST_STORAGE_KEY = 'cyber_checkup_guide_progress_v1';
+
+export function resetTestingSession(options?: {
+  resetStageTo?: UnlockedStage;
+  clearGuideChecklist?: boolean;
+}): void {
+  const targetStage: UnlockedStage = options?.resetStageTo ?? 1;
+  try {
+    localStorage.setItem(STORAGE_KEYS.PARTICIPANTS, JSON.stringify({}));
+    localStorage.setItem(
+      STORAGE_KEYS.GAME_STATE,
+      JSON.stringify({
+        id: 1,
+        unlocked_stage: targetStage,
+        updated_at: new Date().toISOString(),
+      }),
+    );
+    if (options?.clearGuideChecklist) {
+      localStorage.removeItem(GUIDE_CHECKLIST_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  broadcastUpdate('participants');
+  broadcastUpdate('game_state');
+}
+
 export function buildParticipantsCsv(participants: ParticipantRecord[]): string {
   const escapeCell = (val: string | number): string => {
     const str = String(val);

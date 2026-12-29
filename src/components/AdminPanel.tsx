@@ -18,6 +18,7 @@ import {
   Smartphone,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   MAX_TOTAL_SCORE,
@@ -34,6 +35,7 @@ import {
   downloadCsvFile,
   isAdminAuthenticated,
   resetParticipantDevice,
+  resetTestingSession,
   seedRehearsalHall,
   setAdminAuthenticated,
   setUnlockedStage,
@@ -68,6 +70,9 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetToStageZero, setResetToStageZero] = useState(false);
+  const [resetGuideChecklist, setResetGuideChecklist] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [reportGuestToken, setReportGuestToken] = useState<string | null>(null);
 
@@ -171,6 +176,22 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
     clearAllParticipants();
     setConfirmClearAll(false);
     flash('Локальная база участников очищена');
+  };
+
+  const handleConfirmFullReset = () => {
+    const targetStage: UnlockedStage = resetToStageZero ? 0 : 1;
+    resetTestingSession({
+      resetStageTo: targetStage,
+      clearGuideChecklist: resetGuideChecklist,
+    });
+    setReportGuestToken(null);
+    setConfirmClearAll(false);
+    setResetModalOpen(false);
+    flash(
+      targetStage === 0
+        ? 'Все ответы удалены, игра сброшена в режим ожидания (код 0)'
+        : 'Все ответы удалены, открыт Этап 1 для нового теста',
+    );
   };
 
   // Aggregated stats for projector view
@@ -391,15 +412,27 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
             })}
           </div>
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            <span>Сейчас открыто:</span>
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-              {unlockedStage}: {STAGE_LABELS[unlockedStage].short}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
-              Участников: {participants.length}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <span>Сейчас открыто:</span>
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                {unlockedStage}: {STAGE_LABELS[unlockedStage].short}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                Участников: {participants.length}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(true)}
+              className="min-h-[36px] px-3 rounded-lg bg-red-500/10 hover:bg-red-500/18 dark:bg-red-500/12 dark:hover:bg-red-500/20 border border-red-500/35 text-xs font-medium text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              title="Очистить тестовые или все ответы и начать с нуля"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Сбросить данные</span>
+            </button>
           </div>
         </div>
 
@@ -476,13 +509,23 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
                     обновится без перезагрузки.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSeedHall}
-                  className="min-h-[42px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Сгенерировать тестовый зал (24)
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleSeedHall}
+                    className="min-h-[42px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Сгенерировать тестовый зал (24)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetModalOpen(true)}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/18 dark:bg-red-500/12 dark:hover:bg-red-500/20 border border-red-500/35 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Очистить</span>
+                  </button>
+                </div>
               </div>
 
               <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
@@ -1011,6 +1054,103 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
           </div>
         )}
       </main>
+
+      {/* Reset / Start Fresh confirmation modal */}
+      {resetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setResetModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700 shadow-xl p-6 animate-fade-up">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <h2
+                  id="reset-modal-title"
+                  className="text-lg font-bold text-slate-900 dark:text-slate-100"
+                >
+                  Очистка данных тестирования
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Сейчас в локальной базе: {participants.length} записей (тестовых:{' '}
+                  {seededCount})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                aria-label="Закрыть окно"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 my-4 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={resetToStageZero}
+                  onChange={(e) => setResetToStageZero(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0"
+                />
+                <span>
+                  Закрыть все этапы (код 0 — ожидание старта) вместо открытия Этапа 1
+                </span>
+              </label>
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={resetGuideChecklist}
+                  onChange={(e) => setResetGuideChecklist(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-emerald-500 shrink-0"
+                />
+                <span>Также сбросить галочки чек-листа в инструкции (#guide)</span>
+              </label>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={handleConfirmFullReset}
+                className="w-full min-h-[44px] px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>Сбросить всё и начать с нуля</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const removed = clearSeededParticipants();
+                  setResetModalOpen(false);
+                  flash(
+                    removed > 0
+                      ? `Удалено тестовых бейджей: ${removed}. Реальные ответы сохранены`
+                      : 'Сгенерированных тестовых записей нет',
+                  );
+                }}
+                disabled={seededCount === 0}
+                className="w-full min-h-[42px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed dark:text-slate-200 text-xs sm:text-sm font-medium cursor-pointer transition-colors"
+              >
+                Удалить только тестовый зал ({seededCount})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="w-full min-h-[38px] px-4 rounded-xl text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer transition-colors"
+              >
+                Отмена
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
