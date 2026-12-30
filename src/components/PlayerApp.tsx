@@ -94,7 +94,7 @@ export function PlayerApp({
   return (
     <div className="min-h-[100dvh] flex flex-col">
       {/* Compact sticky header (56px, well within 15% mobile viewport cap) */}
-      <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90">
+      <header className="no-print sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -125,10 +125,10 @@ export function PlayerApp({
       </header>
 
       {/* Main layout: single column on mobile, clean 2-column workspace on desktop */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 print:p-0 print:max-w-none">
         {/* Quiet demo-mode notice */}
         {isDemo && (
-          <div className="mb-5 pb-3 border-b border-slate-200 dark:border-slate-800/90 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="no-print mb-5 pb-3 border-b border-slate-200 dark:border-slate-800/90 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span>
               <span className="font-semibold text-amber-700 dark:text-amber-400">Демо-режим</span>
               <span aria-hidden="true"> · </span>
@@ -138,10 +138,10 @@ export function PlayerApp({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start print:block">
           {/* Left column: Hero / Progress / All 4 stages + Final report list */}
           <aside
-            className={`lg:col-span-5 xl:col-span-4 space-y-5 ${
+            className={`no-print lg:col-span-5 xl:col-span-4 space-y-5 ${
               activePane.kind !== 'overview' ? 'hidden lg:block' : 'block'
             }`}
           >
@@ -313,6 +313,7 @@ export function PlayerApp({
                 answers={answers}
                 answerOptions={participant.answer_options}
                 answerDetails={participant.answer_details}
+                sziBlockers={participant.szi_blockers}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
               />
             ) : activeStageObj ? (
@@ -354,6 +355,7 @@ export function PlayerApp({
                 answers={answers}
                 answerOptions={participant.answer_options}
                 answerDetails={participant.answer_details}
+                sziBlockers={participant.szi_blockers}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
               />
             ) : (
@@ -394,7 +396,7 @@ export function PlayerApp({
 
           {/* Mobile Waiting banner when stage === 0 */}
           {unlockedStage === 0 && activePane.kind === 'overview' && (
-            <div className="lg:hidden rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-4 flex items-start gap-3">
+            <div className="no-print lg:hidden rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-4 flex items-start gap-3">
               <Clock3 className="w-5 h-5 text-slate-600 dark:text-slate-300 shrink-0 mt-0.5" />
               <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 Ожидаем команду ведущего со сцены. Первый раунд откроется автоматически.
@@ -405,7 +407,7 @@ export function PlayerApp({
       </main>
 
       {/* Quiet footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800/80 py-5 px-4 sm:px-6 mt-auto">
+      <footer className="no-print border-t border-slate-200 dark:border-slate-800/80 py-5 px-4 sm:px-6 mt-auto">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
           <span>
             Без сбора персональных данных (152-ФЗ) · Токен:{' '}

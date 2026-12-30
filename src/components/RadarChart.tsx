@@ -5,10 +5,12 @@ import type { ScoreValue } from '../types';
 interface RadarChartProps {
   answers: Record<string, ScoreValue>;
   size?: number;
+  forceLight?: boolean;
 }
 
-export function RadarChart({ answers, size = 340 }: RadarChartProps) {
-  const { isDark } = useTheme();
+export function RadarChart({ answers, size = 340, forceLight = false }: RadarChartProps) {
+  const { isDark: themeDark } = useTheme();
+  const isDark = forceLight ? false : themeDark;
   const cx = size / 2;
   const cy = size / 2;
   const maxRadius = size * 0.31;

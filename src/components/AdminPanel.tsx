@@ -371,7 +371,7 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
   return (
     <div className="min-h-[100dvh] flex flex-col">
       {/* Admin Header */}
-      <header className="sticky top-0 z-30 h-14 bg-white/92 dark:bg-[#0f172a]/92 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="no-print sticky top-0 z-30 h-14 bg-white/92 dark:bg-[#0f172a]/92 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <BrandMark className="w-6 h-6 shrink-0" />
@@ -406,9 +406,9 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 print:p-0 print:max-w-none">
         {/* Top toolbar: Segmented Tabs + active stage summary */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div
             className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none overflow-x-auto max-w-full"
             role="tablist"
@@ -463,7 +463,7 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
 
         {/* Transient inline feedback notice */}
         {feedbackMsg && (
-          <div className="mb-5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/12 border border-emerald-500/40 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-fade-up">
+          <div className="no-print mb-5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/12 border border-emerald-500/40 px-4 py-2.5 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-fade-up">
             <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <span>{feedbackMsg}</span>
           </div>
@@ -1135,7 +1135,7 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
       {/* Reset / Start Fresh confirmation modal */}
       {resetModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reset-modal-title"

@@ -23,6 +23,22 @@ function roundRect(
   ctx.closePath();
 }
 
+export function printGuestPdf(token: string): void {
+  const prevTitle = document.title;
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const safeToken = token.replace(/[^a-zA-Z0-9_-]/g, '');
+  document.title = `cyber-checkup-report-${safeToken}-${dateStamp}`;
+
+  const restore = () => {
+    document.title = prevTitle;
+    window.removeEventListener('afterprint', restore);
+  };
+  window.addEventListener('afterprint', restore);
+  window.print();
+  // Fallback restore in case afterprint does not fire in some embedded browsers
+  setTimeout(restore, 1500);
+}
+
 export function downloadReportCardImage(
   token: string,
   answers: Record<string, ScoreValue>,

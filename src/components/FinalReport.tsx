@@ -2,11 +2,14 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   Check,
   CheckCircle2,
+  ClipboardList,
   Copy,
-  Download,
+  FileDown,
   Gamepad2,
+  Percent,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -19,7 +22,15 @@ import {
   getSecurityIndexPercent,
 } from '../data/questions';
 import type { DetailStatus, ScoreValue } from '../types';
-import { downloadReportCardImage } from '../utils/reportCard';
+import {
+  buildGuestExtendedSummaryText,
+  buildGuestRoadmap,
+  getBlockerLabels,
+  getQuestionRecommendationText,
+  getRelevantAdventOffers,
+} from '../utils/guestRoadmap';
+import { printGuestPdf } from '../utils/reportCard';
+import { GuestPdfReport } from './GuestPdfReport';
 import { RadarChart } from './RadarChart';
 
 interface FinalReportProps {
@@ -27,6 +38,7 @@ interface FinalReportProps {
   answers: Record<string, ScoreValue>;
   answerOptions?: Record<string, string>;
   answerDetails?: Record<string, Record<string, DetailStatus>>;
+  sziBlockers?: string[];
   onBackToOverview: () => void;
 }
 
@@ -35,6 +47,7 @@ export function FinalReport({
   answers,
   answerOptions,
   answerDetails,
+  sziBlockers,
   onBackToOverview,
 }: FinalReportProps) {
   const [copied, setCopied] = useState(false);
@@ -54,28 +67,24 @@ export function FinalReport({
     }
     return null;
   }).filter((item): item is { question: (typeof QUESTIONS)[number]; note: string } => item !== null);
+  const roadmap = buildGuestRoadmap(answers, answerOptions, answerDetails);
+  const blockerLabels = getBlockerLabels(sziBlockers);
+  const adventOffers = getRelevantAdventOffers(answerDetails);
 
-  const handleSaveCard = () => {
-    downloadReportCardImage(token, answers, totalScore);
+  const handleDownloadPdf = () => {
+    printGuestPdf(token);
   };
 
   const handleCopySummary = async () => {
-    const lines = [
-      `Кибер-Чек-Ап — Итоги (Токен: ${token})`,
-      `Индекс защищенности: ${indexPercent}% (${totalScore}/${MAX_TOTAL_SCORE} баллов)`,
-      `Уровень зрелости: ${maturity.label}`,
-      `Критические пробелы (0 б.): ${criticalGaps.length}`,
-      `Точки роста (1 б.): ${growthPoints.length}`,
-      `Сильные стороны (2 б.): ${strongAreas.length}`,
-    ];
-    if (criticalGaps.length > 0) {
-      lines.push('', 'Приоритетные шаги:');
-      criticalGaps.forEach((q) => {
-        lines.push(`- ${q.service}: ${q.recommendation}`);
-      });
-    }
+    const text = buildGuestExtendedSummaryText(
+      token,
+      answers,
+      totalScore,
+      answerOptions,
+      answerDetails,
+    );
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
@@ -98,7 +107,8 @@ export function FinalReport({
         : 'bg-emerald-500';
 
   return (
-    <section className="animate-fade-up space-y-6">
+    <>
+      <section className="animate-fade-up space-y-6 no-print">
       <button
         type="button"
         onClick={onBackToOverview}
@@ -139,11 +149,11 @@ export function FinalReport({
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={handleSaveCard}
+              onClick={handleDownloadPdf}
               className="min-h-[46px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              <span>Сохранить отчет</span>
+              <FileDown className="w-4 h-4" />
+              <span>Скачать PDF</span>
             </button>
             <button
               type="button"
@@ -419,6 +429,210 @@ export function FinalReport({
           </div>
         </div>
       )}
+
+      {/* Personal 30 / 90 / 180 day roadmap */}
+      <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <CalendarClock className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.9} />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                Персональная дорожная карта (30 / 90 / 180 дней)
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Пошаговый план повышения зрелости ИБ на основе ваших ответов и матриц СЗИ/харденинга
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            className="min-h-[38px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>Полный отчёт в PDF</span>
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {roadmap.map((phase) => {
+            const headStyle =
+              phase.id === '30d'
+                ? 'bg-red-500/8 dark:bg-red-500/12 border-red-500/30 text-red-800 dark:text-red-200'
+                : phase.id === '90d'
+                  ? 'bg-amber-500/8 dark:bg-amber-500/12 border-amber-500/30 text-amber-900 dark:text-amber-200'
+                  : 'bg-emerald-500/8 dark:bg-emerald-500/12 border-emerald-500/30 text-emerald-900 dark:text-emerald-200';
+            const badgeStyle =
+              phase.id === '30d'
+                ? 'bg-red-600 dark:bg-red-500 text-white'
+                : phase.id === '90d'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950';
+
+            return (
+              <div
+                key={phase.id}
+                className="rounded-xl border border-slate-200 dark:border-slate-700/70 overflow-hidden"
+              >
+                <div className={`px-4 py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${headStyle}`}>
+                  <div>
+                    <h4 className="text-sm font-bold leading-snug">{phase.title}</h4>
+                    <p className="text-xs opacity-85 mt-0.5">{phase.goal}</p>
+                  </div>
+                  <span className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 w-fit ${badgeStyle}`}>
+                    {phase.horizon}
+                  </span>
+                </div>
+                <div className="p-4 bg-slate-50/60 dark:bg-[#0f172a]/50">
+                  {phase.items.length === 0 ? (
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                      На этом горизонте приоритетных задач не выявлено — переходите к следующему этапу.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-slate-200 dark:divide-slate-800/80 text-xs sm:text-sm">
+                      {phase.items.map((item) => (
+                        <li key={item.id} className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <p className="font-semibold text-slate-900 dark:text-slate-100">{item.title}</p>
+                            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{item.action}</p>
+                            {item.details && (
+                              <p className="text-xs font-mono text-slate-500 dark:text-slate-400">{item.details}</p>
+                            )}
+                          </div>
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 whitespace-nowrap shrink-0 w-fit">
+                            {item.tag}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Detailed recommendations for every single one of the 10 items */}
+      <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <ClipboardList className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" strokeWidth={1.9} />
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Рекомендации по каждому пункту (1–10)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Полная расшифровка ваших ответов, рисков и конкретных шагов по всем направлениям
+            </p>
+          </div>
+        </div>
+
+        <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
+          {QUESTIONS.map((q) => {
+            const val = answers[q.id];
+            const optKey = answerOptions?.[q.id];
+            const opt = optKey
+              ? q.options.find((o) => o.key === optKey)
+              : typeof val === 'number'
+                ? q.options.find((o) => o.score === val)
+                : undefined;
+            const details = answerDetails?.[q.id];
+            const matrixText = formatMatrixSummary(q, details);
+            const rec = getQuestionRecommendationText(q, val, optKey, details);
+            const scoreColor =
+              val === 0
+                ? 'text-red-600 dark:text-red-400'
+                : val === 1
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400';
+
+            return (
+              <div key={q.id} className="py-4 first:pt-1 last:pb-0 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h4 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+                    {q.number}. {q.service}
+                  </h4>
+                  <span className={`font-mono text-xs font-bold tabular-nums shrink-0 ${scoreColor}`}>
+                    {typeof val === 'number' ? `${val}/2 б.` : '—'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {opt ? `Ваш ответ (${opt.letter}): ${opt.label}` : 'Ответ не зафиксирован'}
+                </p>
+                {matrixText && (
+                  <p className="text-xs font-mono text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {matrixText}
+                  </p>
+                )}
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    Рекомендация:
+                  </span>{' '}
+                  {rec.headline}
+                  {rec.detail ? (
+                    <span className="text-slate-500 dark:text-slate-400"> {rec.detail}</span>
+                  ) : null}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* SZI Blockers & relevant IB-advent offers */}
+      {(blockerLabels.length > 0 || adventOffers.cards.length > 0) && (
+        <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6 space-y-5">
+          {blockerLabels.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Отмеченные обстоятельства по СЗИ (Вопрос 7)
+              </h3>
+              <ul className="space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc pl-5">
+                {blockerLabels.map((lbl) => (
+                  <li key={lbl}>{lbl}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {adventOffers.cards.length > 0 && (
+            <div className={blockerLabels.length > 0 ? 'pt-4 border-t border-slate-200 dark:border-slate-700/60 space-y-3' : 'space-y-3'}>
+              <div className="flex items-center gap-2">
+                <Percent className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {adventOffers.matchedByGaps
+                    ? 'Спецпредложения «ИБ-адвента» под ваши классы СЗИ'
+                    : 'Спецпредложения «ИБ-адвента» по классам СЗИ'}
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {adventOffers.cards.map((card) => (
+                  <div
+                    key={card.id}
+                    className="rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-700/70 p-3.5 space-y-1 text-xs leading-relaxed"
+                  >
+                    <p className="font-bold text-slate-900 dark:text-slate-100">
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">{card.title}</span>{' '}
+                      · {card.shortHint}
+                    </p>
+                    <p className="text-slate-600 dark:text-slate-400">{card.tuningServices}</p>
+                    <p className="font-semibold text-amber-800 dark:text-amber-300">{card.promo}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
+
+    <GuestPdfReport
+      token={token}
+      answers={answers}
+      answerOptions={answerOptions}
+      answerDetails={answerDetails}
+      sziBlockers={sziBlockers}
+    />
+    </>
   );
 }

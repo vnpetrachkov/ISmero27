@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Download,
+  FileDown,
   ImageDown,
   Layers,
   Search,
@@ -23,7 +24,8 @@ import {
   getSecurityIndexPercent,
 } from '../../data/questions';
 import type { ParticipantRecord } from '../../types';
-import { downloadReportCardImage } from '../../utils/reportCard';
+import { printGuestPdf } from '../../utils/reportCard';
+import { GuestPdfReport } from '../GuestPdfReport';
 import {
   buildGuestTextSummary,
   buildMergedCompanySummary,
@@ -351,7 +353,7 @@ export function AdminReports({
   return (
     <div className="space-y-5 animate-fade-up">
       {/* Sub-navigation bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div
           className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none overflow-x-auto max-w-full"
           role="tablist"
@@ -383,9 +385,9 @@ export function AdminReports({
 
       {/* 1. INDIVIDUAL GUEST REPORT */}
       {subTab === 'guest' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start print:block">
           {/* Left selector list */}
-          <div className="lg:col-span-4 xl:col-span-3 rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-4">
+          <div className="no-print lg:col-span-4 xl:col-span-3 rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-4">
             <div className="relative mb-3">
               <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -445,7 +447,7 @@ export function AdminReports({
 
               return (
                 <>
-                  <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
+                  <div className="no-print rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-200 dark:border-slate-700/60">
                       <div>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">
@@ -477,17 +479,11 @@ export function AdminReports({
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            downloadReportCardImage(
-                              selectedGuest.token,
-                              selectedGuest.answers,
-                              total,
-                            )
-                          }
+                          onClick={() => printGuestPdf(selectedGuest.token)}
                           className="min-h-[40px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
-                          <ImageDown className="w-3.5 h-3.5" />
-                          <span>PNG</span>
+                          <FileDown className="w-3.5 h-3.5" />
+                          <span>PDF</span>
                         </button>
                         <button
                           type="button"
@@ -531,7 +527,7 @@ export function AdminReports({
                   </div>
 
                   {/* Detailed answers & recommendations table */}
-                  <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
+                  <div className="no-print rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
                     <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-3">
                       Детализация ответов и рекомендации
                     </h4>
@@ -599,6 +595,14 @@ export function AdminReports({
                       </table>
                     </div>
                   </div>
+
+                  <GuestPdfReport
+                    token={selectedGuest.token}
+                    answers={selectedGuest.answers}
+                    answerOptions={selectedGuest.answer_options}
+                    answerDetails={selectedGuest.answer_details}
+                    sziBlockers={selectedGuest.szi_blockers}
+                  />
                 </>
               );
             })()}
