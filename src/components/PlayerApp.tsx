@@ -28,6 +28,7 @@ interface PlayerAppProps {
   participant: ParticipantRecord;
   onSelectAnswer: (questionId: string, score: ScoreValue, optionKey?: string) => void;
   onSelectDetailItem: (questionId: string, itemId: string, status: DetailStatus) => void;
+  onToggleSziBlocker: (blockerId: string) => void;
 }
 
 type ActivePane =
@@ -42,6 +43,7 @@ export function PlayerApp({
   participant,
   onSelectAnswer,
   onSelectDetailItem,
+  onToggleSziBlocker,
 }: PlayerAppProps) {
   const [activePane, setActivePane] = useState<ActivePane>(() => {
     if (unlockedStage === 1 || unlockedStage === 2 || unlockedStage === 3 || unlockedStage === 4) {
@@ -319,9 +321,11 @@ export function PlayerApp({
                 answers={answers}
                 answerOptions={participant.answer_options}
                 answerDetails={participant.answer_details}
+                sziBlockers={participant.szi_blockers}
                 unlockedStage={unlockedStage}
                 onSelectAnswer={onSelectAnswer}
                 onSelectDetailItem={onSelectDetailItem}
+                onToggleSziBlocker={onToggleSziBlocker}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
                 onOpenStage={handleOpenStage}
                 onOpenReport={handleOpenReport}
@@ -348,6 +352,8 @@ export function PlayerApp({
               <FinalReport
                 token={token}
                 answers={answers}
+                answerOptions={participant.answer_options}
+                answerDetails={participant.answer_details}
                 onBackToOverview={() => setActivePane({ kind: 'overview' })}
               />
             ) : (

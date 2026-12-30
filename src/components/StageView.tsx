@@ -1,5 +1,25 @@
-import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
-import { STAGES, formatMatrixSummary, getQuestionsForStage } from '../data/questions';
+import { useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Gamepad2,
+  Gift,
+  Lock,
+  Percent,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react';
+import {
+  AWARENESS_STAND_ANNOUNCEMENT,
+  STAGES,
+  SZI_ADVENT_CARDS,
+  SZI_BLOCKER_OPTIONS,
+  formatMatrixSummary,
+  getQuestionsForStage,
+} from '../data/questions';
 import type { DetailStatus, ScoreValue, StageInfo, UnlockedStage } from '../types';
 
 interface StageViewProps {
@@ -7,9 +27,11 @@ interface StageViewProps {
   answers: Record<string, ScoreValue>;
   answerOptions?: Record<string, string>;
   answerDetails?: Record<string, Record<string, DetailStatus>>;
+  sziBlockers?: string[];
   unlockedStage: UnlockedStage;
   onSelectAnswer: (questionId: string, score: ScoreValue, optionKey?: string) => void;
   onSelectDetailItem: (questionId: string, itemId: string, status: DetailStatus) => void;
+  onToggleSziBlocker: (blockerId: string) => void;
   onBackToOverview: () => void;
   onOpenStage: (stageId: 1 | 2 | 3 | 4) => void;
   onOpenReport: () => void;
@@ -22,13 +44,16 @@ export function StageView({
   answers,
   answerOptions,
   answerDetails,
+  sziBlockers = [],
   unlockedStage,
   onSelectAnswer,
   onSelectDetailItem,
+  onToggleSziBlocker,
   onBackToOverview,
   onOpenStage,
   onOpenReport,
 }: StageViewProps) {
+  const [activeAdventId, setActiveAdventId] = useState<string | null>(null);
   const questions = getQuestionsForStage(stage.id);
   const answeredInStage = questions.filter((q) => typeof answers[q.id] === 'number').length;
   const stageDone = answeredInStage === questions.length;
@@ -119,6 +144,11 @@ export function StageView({
               {/* Detailed per-type Matrix (e.g., Q7 SZI stack, Q9 Hardening layers) */}
               {question.detailMatrix ? (
                 <div className="space-y-3">
+                  {question.detailMatrix.subtitle && (
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed -mt-2 mb-1">
+                      {question.detailMatrix.subtitle}
+                    </p>
+                  )}
                   <div className="divide-y divide-slate-200 dark:divide-slate-800/90 rounded-xl bg-slate-50 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-700/60 px-3.5 sm:px-4">
                     {question.detailMatrix.items.map((item) => {
                       const current = matrixValues[item.id];
@@ -271,6 +301,172 @@ export function StageView({
                       Зона развития: {selectedOptionObj.upsellNote}.
                     </p>
                   )}
+                </div>
+              )}
+
+              {/* Q7 extra blocks: IB-advent interactive directory & SZI blocker poll */}
+              {question.id === 'Q7' && (
+                <div className="mt-5 pt-5 border-t border-slate-200 dark:border-slate-700/60 space-y-5">
+                  {/* IB-advent: directory & special offers */}
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                          <Gift className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>ИБ-адвент: справочник и спецпредложения</span>
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                          Нажмите на любой класс СЗИ, чтобы раскрыть назначение, услуги по тюнингу и квартальную скидку.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {SZI_ADVENT_CARDS.map((card) => {
+                        const isOpen = activeAdventId === card.id;
+                        return (
+                          <button
+                            key={card.id}
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setActiveAdventId(isOpen ? null : card.id)}
+                            className={`min-h-[58px] text-left rounded-xl border px-3 py-2.5 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                              isOpen
+                                ? 'bg-emerald-500/12 dark:bg-emerald-500/18 border-emerald-500 text-slate-950 dark:text-slate-50'
+                                : 'bg-slate-50 dark:bg-[#0f172a]/70 border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-200 hover:border-emerald-500/60'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="font-mono text-xs sm:text-sm font-bold leading-tight">
+                                {card.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                {card.shortHint}
+                              </p>
+                            </div>
+                            {isOpen ? (
+                              <ChevronUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeAdventId && (() => {
+                      const card = SZI_ADVENT_CARDS.find((c) => c.id === activeAdventId);
+                      if (!card) return null;
+                      return (
+                        <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a]/85 border border-emerald-500/45 p-4 space-y-3 animate-fade-up">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                              <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                                {card.title}
+                              </span>{' '}
+                              · {card.shortHint}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setActiveAdventId(null)}
+                              className="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 underline underline-offset-4 cursor-pointer shrink-0"
+                            >
+                              Свернуть
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+                            <div className="flex items-start gap-2.5">
+                              <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                              <p className="text-slate-700 dark:text-slate-300">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  а) Зачем нужен класс СЗИ:{' '}
+                                </span>
+                                {card.purpose}
+                              </p>
+                            </div>
+
+                            <div className="flex items-start gap-2.5">
+                              <Wrench className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                              <p className="text-slate-700 dark:text-slate-300">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  б) Тюнинг и аудит уже купленных лицензий:{' '}
+                                </span>
+                                {card.tuningServices}
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg bg-amber-500/10 dark:bg-amber-500/12 border border-amber-500/40 px-3 py-2.5 flex items-start gap-2.5">
+                              <Percent className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                              <p className="text-amber-950 dark:text-amber-100 font-medium">
+                                <span className="font-bold text-amber-800 dark:text-amber-300">
+                                  в) Акция:{' '}
+                                </span>
+                                {card.promo}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Additional blocker poll (does NOT affect maturity score) */}
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-700/60 space-y-2.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h4 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                        Ваши обстоятельства, которые не позволили закупить или настроить СЗИ на полную?
+                      </h4>
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                        Не влияет на балл зрелости
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2" role="group" aria-label="Обстоятельства внедрения СЗИ">
+                      {SZI_BLOCKER_OPTIONS.map((opt) => {
+                        const checked = sziBlockers.includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="checkbox"
+                            aria-checked={checked}
+                            onClick={() => onToggleSziBlocker(opt.id)}
+                            className={`w-full min-h-[46px] text-left rounded-xl border px-3.5 py-2.5 flex items-center gap-3 transition-colors cursor-pointer active:scale-[0.99] ${
+                              checked
+                                ? opt.exclusive
+                                  ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/70 text-slate-950 dark:text-slate-50'
+                                  : 'bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/70 text-slate-950 dark:text-slate-50'
+                                : 'bg-slate-50 dark:bg-[#0f172a]/60 border-slate-200 dark:border-slate-700/70 text-slate-800 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                checked
+                                  ? opt.exclusive
+                                    ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white dark:text-slate-950'
+                                    : 'bg-sky-600 dark:bg-sky-500 border-sky-600 dark:border-sky-500 text-white'
+                                  : 'bg-white dark:bg-[#151f33] border-slate-300 dark:border-slate-600'
+                              }`}
+                            >
+                              {checked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+                            </span>
+                            <span className="text-xs sm:text-sm leading-snug">{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Q10 extra block: Networking-zone demo-stand announcement */}
+              {question.id === 'Q10' && (
+                <div className="mt-5 rounded-xl bg-amber-500/10 dark:bg-amber-500/12 border border-amber-500/45 p-4 flex items-start gap-3">
+                  <Gamepad2 className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <p className="text-xs sm:text-sm font-medium text-amber-950 dark:text-amber-100 leading-relaxed">
+                    {AWARENESS_STAND_ANNOUNCEMENT}
+                  </p>
                 </div>
               )}
             </article>

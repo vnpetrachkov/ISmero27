@@ -279,6 +279,7 @@ export function saveParticipantAnswer(
     answers: nextAnswers,
     answer_options: nextOptions,
     answer_details: existing?.answer_details,
+    szi_blockers: existing?.szi_blockers,
     total_score: calculateTotalScore(nextAnswers),
     updated_at: new Date().toISOString(),
     is_demo_seed: existing?.is_demo_seed,
@@ -335,6 +336,36 @@ export function saveParticipantDetailItem(
     answers: nextAnswers,
     answer_options: nextOptions,
     answer_details: nextAllDetails,
+    szi_blockers: existing?.szi_blockers,
+    total_score: calculateTotalScore(nextAnswers),
+    updated_at: new Date().toISOString(),
+    is_demo_seed: existing?.is_demo_seed,
+  };
+  map[token] = updated;
+  saveParticipantsMap(map);
+  return { status: 'ok', participant: updated };
+}
+
+export function saveParticipantSziBlockers(
+  token: string,
+  deviceId: string,
+  blockers: string[],
+): { status: SessionAccessStatus; participant: ParticipantRecord | null } {
+  const map = getParticipantsMap();
+  const existing = map[token];
+
+  if (existing && existing.device_id !== null && existing.device_id !== deviceId) {
+    return { status: 'locked_other_device', participant: existing };
+  }
+
+  const nextAnswers = existing?.answers ?? {};
+  const updated: ParticipantRecord = {
+    token,
+    device_id: deviceId,
+    answers: nextAnswers,
+    answer_options: existing?.answer_options,
+    answer_details: existing?.answer_details,
+    szi_blockers: blockers,
     total_score: calculateTotalScore(nextAnswers),
     updated_at: new Date().toISOString(),
     is_demo_seed: existing?.is_demo_seed,
@@ -454,12 +485,29 @@ export function seedRehearsalHall(count = 24): number {
       }
     });
 
+    // Populate realistic Q7 SZI blockers (does not affect maturity score)
+    const blockerRoll = Math.random();
+    let szi_blockers: string[];
+    if (blockerRoll < 0.16 && answers.Q7 === 2) {
+      szi_blockers = ['all_done'];
+    } else if (blockerRoll < 0.1) {
+      szi_blockers = ['all_done'];
+    } else {
+      const picked: string[] = [];
+      if (Math.random() < 0.42) picked.push('no_hands');
+      if (Math.random() < 0.36) picked.push('budget');
+      if (Math.random() < 0.28) picked.push('justify_budget');
+      if (Math.random() < 0.3) picked.push('integration');
+      szi_blockers = picked.length > 0 ? picked : ['no_hands'];
+    }
+
     map[token] = {
       token,
       device_id: `dev-${generateUuid().slice(0, 8)}`,
       answers,
       answer_options,
       answer_details,
+      szi_blockers,
       total_score: calculateTotalScore(answers),
       updated_at: new Date(now - (count - i) * 45000).toISOString(),
       is_demo_seed: true,

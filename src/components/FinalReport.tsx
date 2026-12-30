@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Gamepad2,
   TrendingUp,
 } from 'lucide-react';
 import {
+  AWARENESS_STAND_ANNOUNCEMENT,
   MAX_TOTAL_SCORE,
   QUESTIONS,
   calculateTotalScore,
@@ -304,6 +306,14 @@ export function FinalReport({
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                     <span className="font-semibold text-emerald-700 dark:text-emerald-400">Шаг:</span> {q.recommendation}
                   </p>
+                  {q.id === 'Q10' && (
+                    <div className="mt-2.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/12 border border-amber-500/45 p-3.5 flex items-start gap-2.5">
+                      <Gamepad2 className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <p className="text-xs sm:text-sm font-medium text-amber-950 dark:text-amber-100 leading-relaxed">
+                        {AWARENESS_STAND_ANNOUNCEMENT}
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -355,6 +365,14 @@ export function FinalReport({
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                     <span className="font-semibold text-emerald-700 dark:text-emerald-400">Шаг:</span> {q.recommendation}
                   </p>
+                  {q.id === 'Q10' && (
+                    <div className="mt-2.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/12 border border-amber-500/45 p-3.5 flex items-start gap-2.5">
+                      <Gamepad2 className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                      <p className="text-xs sm:text-sm font-medium text-amber-950 dark:text-amber-100 leading-relaxed">
+                        {AWARENESS_STAND_ANNOUNCEMENT}
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -383,6 +401,21 @@ export function FinalReport({
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">{note}</p>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Always show Awareness demo-stand announcement even when Q10 scored 2 pts */}
+      {answers.Q10 === 2 && (
+        <div className="rounded-2xl bg-amber-500/10 dark:bg-amber-500/12 border border-amber-500/45 p-5 sm:p-6 flex items-start gap-3.5">
+          <Gamepad2 className="w-6 h-6 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+              Рекомендация · Осведомленность (Awareness)
+            </p>
+            <p className="text-sm sm:text-[15px] font-medium text-amber-950 dark:text-amber-100 leading-relaxed">
+              {AWARENESS_STAND_ANNOUNCEMENT}
+            </p>
           </div>
         </div>
       )}

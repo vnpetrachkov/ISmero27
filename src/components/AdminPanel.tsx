@@ -24,6 +24,7 @@ import {
   MAX_TOTAL_SCORE,
   QUESTIONS,
   STAGE_LABELS,
+  SZI_BLOCKER_OPTIONS,
   TOTAL_QUESTIONS,
   getMaturityLevel,
   getSecurityIndexPercent,
@@ -225,6 +226,32 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
       developing,
       mature,
     };
+  }, [participants]);
+
+  const sziBlockerStats = useMemo(() => {
+    const counts: Record<string, number> = {};
+    SZI_BLOCKER_OPTIONS.forEach((opt) => {
+      counts[opt.id] = 0;
+    });
+    let respondents = 0;
+    participants.forEach((p) => {
+      const list = p.szi_blockers;
+      if (Array.isArray(list) && list.length > 0) {
+        respondents++;
+        const unique = new Set(list);
+        unique.forEach((id) => {
+          if (id in counts) {
+            counts[id] += 1;
+          }
+        });
+      }
+    });
+    const rows = SZI_BLOCKER_OPTIONS.map((opt) => {
+      const count = counts[opt.id] ?? 0;
+      const pct = respondents > 0 ? Math.round((count / respondents) * 100) : 0;
+      return { ...opt, count, pct };
+    });
+    return { respondents, rows };
   }, [participants]);
 
   const visibleQuestions = useMemo(() => {
@@ -784,6 +811,58 @@ export function AdminPanel({ unlockedStage, participants, onExitAdmin }: AdminPa
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Q7 SZI Blockers distribution chart (visible in both Hall Stats and Projector mode) */}
+                <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-4">
+                    <div>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        Вопрос 7 · Опрос без влияния на балл зрелости
+                      </span>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+                        Обстоятельства и блокеры внедрения СЗИ
+                      </h3>
+                    </div>
+                    <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      Ответили: {sziBlockerStats.respondents}
+                    </span>
+                  </div>
+
+                  {sziBlockerStats.respondents === 0 ? (
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                      Пока никто не отметил обстоятельства в Вопросе 7. Сгенерируйте тестовый зал или заполните чекбоксы в карточке Вопроса 7.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {sziBlockerStats.rows.map((row) => (
+                        <div key={row.id} className="space-y-1.5">
+                          <div className="flex items-baseline justify-between gap-3 text-xs sm:text-sm">
+                            <span className="text-slate-800 dark:text-slate-200 font-medium leading-snug">
+                              {row.label}
+                            </span>
+                            <span className="font-mono text-xs sm:text-sm tabular-nums text-slate-600 dark:text-slate-300 shrink-0 whitespace-nowrap">
+                              <strong className={row.exclusive ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-700 dark:text-sky-400'}>
+                                {row.pct}%
+                              </strong>{' '}
+                              <span className="text-slate-500">({row.count})</span>
+                            </span>
+                          </div>
+                          <div className="h-3.5 w-full rounded-lg bg-slate-200 dark:bg-[#0f172a] overflow-hidden">
+                            <div
+                              className={`h-full rounded-lg transition-all duration-300 ${
+                                row.exclusive ? 'bg-emerald-500' : 'bg-sky-500'
+                              }`}
+                              style={{ width: `${row.count > 0 ? Math.max(row.pct, 3) : 0}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                        Множественный выбор: сумма процентов может превышать 100%. Вариант «Всё закуплено и настроено» взаимоисключает остальные пункты.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

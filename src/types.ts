@@ -24,6 +24,21 @@ export interface DetailMatrixLabels {
   tuned: string;
 }
 
+export interface SziAdventCard {
+  id: 'ngfw' | 'siem' | 'edr' | 'waf' | 'dlp' | 'pam';
+  title: string;
+  shortHint: string;
+  purpose: string;
+  tuningServices: string;
+  promo: string;
+}
+
+export interface SziBlockerOption {
+  id: string;
+  label: string;
+  exclusive?: boolean;
+}
+
 export interface Question {
   id: string; // 'Q1' .. 'Q10'
   number: number; // 1 .. 10
@@ -56,6 +71,7 @@ export interface ParticipantRecord {
   answers: Record<string, ScoreValue>;
   answer_options?: Record<string, string>; // questionId -> option.key
   answer_details?: Record<string, Record<string, DetailStatus>>; // questionId -> itemId -> status
+  szi_blockers?: string[]; // Q7 blocker poll option IDs (does not affect maturity score)
   total_score: number;
   updated_at: string;
   is_demo_seed?: boolean;

@@ -17,8 +17,10 @@ import {
   readParticipantSession,
   saveParticipantAnswer,
   saveParticipantDetailItem,
+  saveParticipantSziBlockers,
   subscribeStore,
 } from './store/gameStore';
+import { SZI_BLOCKER_OPTIONS } from './data/questions';
 import type {
   DetailStatus,
   ParticipantRecord,
@@ -165,6 +167,36 @@ export default function App() {
     [tokenInfo.token, deviceId],
   );
 
+  const handleToggleSziBlocker = useCallback(
+    (blockerId: string) => {
+      const current = sessionState.participant.szi_blockers ?? [];
+      const option = SZI_BLOCKER_OPTIONS.find((o) => o.id === blockerId);
+      const isChecked = current.includes(blockerId);
+
+      let next: string[];
+      if (isChecked) {
+        next = current.filter((id) => id !== blockerId);
+      } else if (option?.exclusive) {
+        next = [blockerId];
+      } else {
+        const exclusiveIds = new Set(
+          SZI_BLOCKER_OPTIONS.filter((o) => o.exclusive).map((o) => o.id),
+        );
+        next = [...current.filter((id) => !exclusiveIds.has(id)), blockerId];
+      }
+
+      const result = saveParticipantSziBlockers(tokenInfo.token, deviceId, next);
+      if (result.status === 'locked_other_device' && result.participant) {
+        setSessionState({ status: 'locked_other_device', participant: result.participant });
+        return;
+      }
+      if (result.participant) {
+        setSessionState({ status: 'ok', participant: result.participant });
+      }
+    },
+    [sessionState.participant.szi_blockers, tokenInfo.token, deviceId],
+  );
+
   const handleExitAdmin = useCallback(() => {
     // Use hash assignment strictly (never History API pushState) for static hosting safety
     window.location.hash = '';
@@ -196,6 +228,7 @@ export default function App() {
       participant={sessionState.participant}
       onSelectAnswer={handleSelectAnswer}
       onSelectDetailItem={handleSelectDetailItem}
+      onToggleSziBlocker={handleToggleSziBlocker}
     />
   );
 }

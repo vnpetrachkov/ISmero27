@@ -1507,14 +1507,14 @@ export function AdminReports({
             );
           })}
 
-          {/* Upsell opportunities for 2-pt intermediate answers (e.g. regular pentest -> Red Team) */}
+          {/* Upsell opportunities for 2-pt intermediate/advanced answers */}
           <div className="rounded-2xl bg-white dark:bg-[#151f33] border border-slate-200 dark:border-slate-700/70 shadow-sm dark:shadow-none p-5 sm:p-6">
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">
-              Апсейл среди зрелых клиентов (вариант «В» — 2 балла)
+              Апсейл среди зрелых клиентов (варианты «В/Г» — 2 балла)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               Участники, которые уже закрыли базовую задачу (например, делают регулярный пентест
-              без Red Teaming), и готовы к следующему уровню сервисов
+              без Red Teaming или зрелый VM), и готовы к следующему уровню сервисов
             </p>
             <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
               {demandAnalytics.upsellOpportunities.map(({ question, option, tokens }) => {
